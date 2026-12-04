@@ -1,0 +1,1 @@
+Kusina Pickle Club is a full-stack PHP and MySQL web application designed to centralize private pickleball court reservations, open-play session sign-ups, and daily venue operations. It replaces fragmented manual scheduling with a unified digital platform serving both club players and facility managers.

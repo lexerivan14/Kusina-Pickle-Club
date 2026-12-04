@@ -1,0 +1,767 @@
+
+
+/* ---------- 1. Colors and font ---------- */
+:root {
+    --paper:  #F4F2EE;   /* warm off-white page background */
+    --white:  #FBFAF7;   /* matte surface for cards and inputs */
+    --mist:   #EAE7E2;   /* soft grey fill */
+    --ink:    #2B2A28;   /* charcoal: text and main buttons */
+    --grey:   #6E6B66;   /* secondary text */
+    --line:   #DFDBD5;   /* thin dividers and borders */
+    --accent: #5E7264;   /* muted sage, used sparingly */
+    --accent-soft: rgba(94, 114, 100, 0.22);
+
+    --radius: 2px;       /* crisp edges */
+    --shadow: 0 1px 2px rgba(43, 40, 35, 0.04),
+              0 12px 32px -16px rgba(43, 40, 35, 0.14);
+    --shadow-lift: 0 2px 4px rgba(43, 40, 35, 0.05),
+                   0 20px 40px -18px rgba(43, 40, 35, 0.20);
+
+    /* tell Bootstrap to use our colors */
+    --bs-primary: var(--ink);
+    --bs-primary-rgb: 43, 42, 40;
+    --bs-body-color: var(--ink);
+    --bs-body-bg: var(--paper);
+    --bs-body-font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --bs-link-color: var(--ink);
+    --bs-link-color-rgb: 43, 42, 40;
+    --bs-link-hover-color: var(--accent);
+    --bs-border-color: var(--line);
+    --bs-border-radius: var(--radius);
+    --bs-border-radius-sm: var(--radius);
+    --bs-border-radius-lg: var(--radius);
+}
+
+body {
+    font-family: var(--bs-body-font-family);
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+}
+
+p {
+    max-width: 68ch;
+}
+
+::selection {
+    background: var(--accent-soft);
+}
+
+h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .navbar-brand {
+    font-family: var(--bs-body-font-family);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    color: var(--ink) !important;
+}
+
+.text-muted {
+    color: var(--grey) !important;
+}
+
+.bg-light {
+    background-color: var(--paper) !important;
+}
+
+/* ---------- 2. Landing page ---------- */
+.section-line {
+    border-top: 1px solid var(--line);
+    padding-top: clamp(3rem, 7vw, 6rem);
+    padding-bottom: clamp(3rem, 7vw, 6rem);
+}
+
+.display-title {
+    display: inline-block;
+    font-size: clamp(2rem, 4.5vw, 3.2rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    color: var(--ink) !important;
+    text-decoration: none;
+}
+
+h2.display-title {
+    display: block;
+}
+
+.brand-title {
+    font-size: clamp(3.2rem, 9vw, 6.5rem);
+    font-weight: 700;
+    line-height: 0.92;
+    letter-spacing: -0.05em;
+}
+
+.hero-photo {
+    box-shadow: var(--shadow);
+    width: 100%;
+    height: clamp(280px, 42vw, 520px);
+    object-fit: cover;
+    border-radius: var(--radius);
+    display: block;
+}
+
+.text-link {
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--ink);
+}
+
+.text-link:hover {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+
+/* open play cards: the whole card is a link */
+.play-card {
+    display: block;
+    height: 100%;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    color: var(--ink);
+    text-decoration: none;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.play-card:hover {
+    color: var(--ink);
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-2px);
+}
+
+.play-card img {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    display: block;
+}
+
+.play-card h3 {
+    font-size: 1.05rem;
+    margin: 0;
+}
+
+.play-card .level {
+    color: var(--grey);
+    font-size: 0.85rem;
+}
+
+.play-card .when {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.play-card .price {
+    font-weight: 600;
+    color: var(--accent);
+}
+
+/* court photos with name and price underneath */
+.court-card {
+    display: block;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.court-card img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    display: block;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.25s ease;
+}
+
+.court-card:hover {
+    color: var(--accent);
+}
+
+.court-card:hover img {
+    box-shadow: var(--shadow-lift);
+}
+
+/* today's time slots in one row */
+.today-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
+}
+
+.today-date {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.rental-day {
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+}
+
+.rental-month {
+    color: var(--grey);
+}
+
+.slot-pill {
+    display: inline-block;
+    padding: 0.5rem 1.1rem;
+    border: 1px solid var(--line);
+    background: var(--white);
+    border-radius: var(--radius);
+    color: var(--ink);
+    font-size: 0.88rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.slot-pill:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--white);
+}
+
+/* ---------- 3. Navigation bar (other pages) ---------- */
+.navbar {
+    background: rgba(244, 242, 238, 0.92) !important;
+    background-image: none !important;
+    border-bottom: 1px solid var(--line);
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    backdrop-filter: saturate(1.2) blur(8px);
+}
+
+.navbar .navbar-brand {
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+.navbar .nav-link {
+    color: var(--ink) !important;
+    font-weight: 500;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link:focus-visible {
+    color: var(--accent) !important;
+}
+
+.navbar .navbar-toggler {
+    border-color: var(--line);
+}
+
+.navbar .navbar-toggler-icon {
+    filter: invert(1) brightness(0.2);
+}
+
+/* the player navbar uses forms with buttons; make them look like links */
+.navbar form {
+    margin: 0;
+}
+
+.navbar button.nav-link {
+    background: none;
+    border: 0;
+    width: 100%;
+    text-align: left;
+}
+
+/* ---------- 4. Buttons ---------- */
+.btn {
+    font-weight: 600;
+    letter-spacing: 0.005em;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+    border-radius: var(--radius);
+    background-image: none !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+}
+
+.btn-primary,
+.btn-dark {
+    --bs-btn-bg: var(--ink);
+    --bs-btn-border-color: var(--ink);
+    --bs-btn-hover-bg: var(--accent);
+    --bs-btn-hover-border-color: var(--accent);
+    --bs-btn-active-bg: var(--accent);
+    --bs-btn-active-border-color: var(--accent);
+    --bs-btn-disabled-bg: var(--grey);
+    --bs-btn-disabled-border-color: var(--grey);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--ink);
+    --bs-btn-border-color: var(--ink);
+    --bs-btn-hover-bg: var(--ink);
+    --bs-btn-hover-border-color: var(--ink);
+    --bs-btn-active-bg: var(--ink);
+    --bs-btn-active-border-color: var(--ink);
+}
+
+.btn-warning {
+    --bs-btn-color: var(--white);
+    --bs-btn-bg: var(--accent);
+    --bs-btn-border-color: var(--accent);
+    --bs-btn-hover-color: var(--white);
+    --bs-btn-hover-bg: var(--ink);
+    --bs-btn-hover-border-color: var(--ink);
+}
+
+.btn-outline-danger {
+    --bs-btn-color: var(--grey);
+    --bs-btn-border-color: var(--line);
+    --bs-btn-hover-color: var(--white);
+    --bs-btn-hover-bg: #8C4A3F;
+    --bs-btn-hover-border-color: #8C4A3F;
+}
+
+.btn:focus-visible,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px var(--accent-soft) !important;
+    outline: none;
+}
+
+/* ---------- 5. Cards, tables, badges, forms ---------- */
+.card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.card-body {
+    padding: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.card-header {
+    background: var(--white);
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+    padding: 1rem clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.table {
+    background: var(--white);
+    border: 1px solid var(--line);
+}
+
+.table > thead.table-primary th,
+.table > thead.table-secondary th {
+    background-color: var(--white) !important;
+    color: var(--grey) !important;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-bottom: 1px solid var(--ink);
+}
+
+.table-striped > tbody > tr:nth-of-type(odd) > *,
+.table-striped tr:nth-of-type(odd) > td {
+    --bs-table-bg-type: transparent;
+    background-color: transparent !important;
+}
+
+.table td {
+    vertical-align: middle;
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+    border-color: var(--line);
+}
+
+.badge {
+    font-weight: 600;
+    border-radius: var(--radius);
+    padding: 0.4em 0.75em;
+}
+
+.badge.bg-primary,
+.badge.bg-success {
+    background-color: transparent !important;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+}
+
+.form-label {
+    font-weight: 600;
+    font-size: 0.82rem;
+    color: var(--grey);
+}
+
+.form-control,
+.form-select {
+    border-color: var(--line);
+    border-radius: var(--radius);
+    background-color: var(--white);
+}
+
+.form-check-input:checked {
+    background-color: var(--accent);
+    border-color: var(--accent);
+}
+
+.alert {
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--accent);
+    background: var(--white);
+    color: var(--ink);
+}
+
+/* ---------- 6. Player dashboard and manager headers ---------- */
+.hello-band,
+.manager-band {
+    background: transparent;
+    padding: 4rem 0 1.5rem;
+}
+
+.manager-band {
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0 !important;
+}
+
+.nav-tabs {
+    border-bottom: 1px solid var(--line);
+}
+
+.nav-tabs .nav-link {
+    color: var(--grey);
+    font-weight: 600;
+    border: 0;
+}
+
+.nav-tabs .nav-link.active {
+    color: var(--ink);
+    background: transparent;
+    border-bottom: 2px solid var(--ink);
+}
+
+/* ---------- 7. Footer ---------- */
+footer,
+footer.bg-dark {
+    margin-top: 4rem;
+    background: transparent !important;
+    color: var(--grey) !important;
+    border-top: 1px solid var(--line);
+}
+
+/* ---------- 8. Phones and tablets ---------- */
+@media (max-width: 575.98px) {
+    /* hero buttons stack on phones */
+    header .btn-lg {
+        display: block;
+        width: 100%;
+        margin: 0 0 0.5rem 0 !important;
+    }
+}
+
+/* people who turn off animations in their device settings */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+    .play-card:hover {
+        transform: none;
+    }
+}
+
+/* light grey placeholder while photos load (or when offline);
+   photos are slightly desaturated so they sit in the muted palette */
+.hero-photo,
+.play-card img,
+.court-card img,
+.court-side-photo,
+.play-photo {
+    background-color: var(--mist);
+    filter: saturate(0.82) contrast(0.97);
+}
+
+/* ---------- Court time slots (Rent a court) ---------- */
+.court-side-photo {
+    width: 100%;
+    height: 100%;
+    min-height: 200px;
+    object-fit: cover;
+    display: block;
+    background-color: var(--line);
+}
+
+.slot {
+    display: inline-block;
+    min-width: 92px;
+    padding: 0.4rem 0.6rem;
+    border-radius: var(--radius);
+    font-size: 0.85rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    border: 1px solid transparent;
+}
+
+.slot-open {
+    background: var(--white);
+    border-color: var(--accent);
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.slot-open:hover {
+    background: var(--accent);
+    color: var(--white);
+}
+
+.slot-booked {
+    background: var(--mist);
+    color: var(--grey);
+    text-decoration: line-through;
+}
+
+.slot-closed {
+    background: transparent;
+    border-color: var(--line);
+    color: #A9A59F;
+    text-decoration: line-through;
+}
+
+/* small colored dots in the legend */
+.slot-key {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: var(--radius);
+    vertical-align: -1px;
+    margin-right: 0.25rem;
+    border: 1px solid transparent;
+    min-width: 0;
+    padding: 0;
+}
+
+.slot-key.slot-open {
+    border-color: var(--accent);
+}
+
+/* ---------- Open plays grouped by date ---------- */
+.date-heading {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--grey) !important;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.roster {
+    padding-left: 1.1rem;
+    font-size: 0.9rem;
+}
+
+/* ---------- Receipt ---------- */
+.receipt {
+    border-top: 2px solid var(--ink);
+}
+
+.table-borderless td {
+    padding: 0.45rem 0;
+}
+
+.table.table-borderless {
+    border: 0;
+    background: transparent;
+}
+
+/* buttons that look like cards or links (used on the logged-in home page) */
+.btn-reset {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    text-align: left;
+    width: 100%;
+    cursor: pointer;
+}
+
+button.text-link {
+    width: auto;
+    border-bottom: 1px solid var(--ink);
+}
+
+button.play-card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+button.slot-pill {
+    background: transparent;
+}
+
+/* search bars on the landing and home pages */
+.search-bar {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.25rem;
+}
+
+/* photo on top of each open play card (home page) */
+.play-photo {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    display: block;
+    background-color: var(--line);
+}
+
+/* ---------- Profile picture (round) ---------- */
+.avatar {
+    display: inline-block;
+    border-radius: 50%;
+    object-fit: cover;
+    background-color: var(--mist);
+    flex-shrink: 0;
+}
+
+.avatar-sm { width: 32px;  height: 32px; }
+.avatar-md { width: 44px;  height: 44px; }
+.avatar-lg { width: 96px;  height: 96px; }
+
+/* grey person shape when there is no picture yet */
+.avatar-empty {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23A9A59F'%3E%3Ccircle cx='12' cy='9' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z'/%3E%3C/svg%3E");
+    background-size: 70%;
+    background-position: center bottom;
+    background-repeat: no-repeat;
+}
+
+/* short bio under the name on My dashboard */
+.player-bio {
+    margin-top: 0.35rem;
+    max-width: 60ch;
+}
+
+/* Save Changes bar on the manager page: stays visible while scrolling */
+.save-bar {
+    position: sticky;
+    top: 64px;
+    z-index: 10;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+}
+
+/* ---------- FAQ accordion ---------- */
+.accordion {
+    --bs-accordion-border-color: var(--line);
+    --bs-accordion-border-radius: var(--radius);
+    --bs-accordion-inner-border-radius: var(--radius);
+    --bs-accordion-btn-focus-box-shadow: 0 0 0 3px var(--accent-soft);
+    --bs-accordion-active-bg: var(--white);
+    --bs-accordion-active-color: var(--accent);
+}
+
+.accordion-button {
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.accordion-body {
+    color: var(--grey);
+}
+
+
+/* ---------- Admin: Open Plays and Courts tabs (manager.php) ---------- */
+.admin-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+.admin-add {
+    border-style: dashed;
+}
+.admin-item {
+    overflow: hidden;
+}
+.admin-media {
+    padding: 1rem;
+    border-right: 1px solid var(--bs-border-color);
+}
+.admin-photo {
+    display: block;
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+.admin-photo-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.05);
+    color: #6c757d;
+    font-size: 0.85rem;
+}
+.admin-fields {
+    padding: 1rem 1.25rem;
+}
+.admin-id {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #6c757d;
+    margin-bottom: 0.5rem;
+}
+.admin-side {
+    padding: 1rem;
+    border-left: 1px solid var(--bs-border-color);
+    display: flex;
+    flex-direction: column;
+    background: rgba(0, 0, 0, 0.02);
+}
+.admin-count {
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1;
+}
+.admin-count span {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #6c757d;
+}
+.admin-roster {
+    max-height: 130px;
+    overflow-y: auto;
+}
+@media (max-width: 767.98px) {
+    .admin-media {
+        border-right: 0;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+    .admin-side {
+        border-left: 0;
+        border-top: 1px solid var(--bs-border-color);
+    }
+}
