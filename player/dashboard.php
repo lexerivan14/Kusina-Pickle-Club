@@ -45,6 +45,15 @@ if ($PHOTO != null) {
     }
 }
 
+//Birth date as text (YYYY-MM-DD) so the Edit profile form can show it
+$birthdate = "";
+$sqlBirth = "SELECT CONVERT(VARCHAR(10), BIRTH_DATE, 120) AS BIRTH FROM PLAYERS WHERE PLAYER_ID = '$regnum'";
+$ansBirth = sqlsrv_query($conn, $sqlBirth);
+$BirthArray = sqlsrv_fetch_array($ansBirth);
+if ($BirthArray != null) {
+    $birthdate = $BirthArray['BIRTH'];
+}
+
 //Today's date and the current hour from SQL Server
 $sqlToday = "SELECT CONVERT(VARCHAR(10), GETDATE(), 120) AS TODAY, DATEPART(HOUR, GETDATE()) AS NOWHOUR";
 $ansToday = sqlsrv_query($conn, $sqlToday);
@@ -181,6 +190,7 @@ $result4 = sqlsrv_query($conn, $sql4);
                     <?php echo $hidden; ?>
                     <input type="file" name="picture" class="form-control form-control-sm" style="max-width: 230px;" accept=".jpg, .png, .jpeg, .gif" required>
                     <button type="submit" class="btn btn-sm btn-outline-primary">Change photo</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#editProfile">Edit profile</button>
                 </form>
                 </div>
             </div>
@@ -203,6 +213,75 @@ $result4 = sqlsrv_query($conn, $sql4);
                 <input type="hidden" name="bookdate" value="">
                 <button type="submit" class="btn btn-outline-primary">Book a court</button>
             </form>
+            </div>
+        </div>
+
+        <!-- Edit profile: opens when the Edit profile button is clicked -->
+        <div class="collapse mb-4" id="editProfile">
+            <div class="card">
+                <div class="card-header fw-bold">Edit profile</div>
+                <div class="card-body">
+                    <form action="update_profile.php" method="POST" enctype="multipart/form-data" class="row g-3">
+                        <?php echo $hidden; ?>
+                        <div class="col-md-6">
+                            <label for="firstname" class="form-label">First Name</label>
+                            <input id="firstname" name="firstname" type="text" class="form-control" value="<?php echo $player['FIRST_NAME']; ?>" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="lastname" class="form-label">Last Name</label>
+                            <input id="lastname" name="lastname" type="text" class="form-control" value="<?php echo $player['LAST_NAME']; ?>" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="mobile" class="form-label">Mobile Number</label>
+                            <input id="mobile" name="mobile" type="tel" class="form-control" value="<?php echo $player['MOBILE']; ?>">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="birthdate" class="form-label">Birth Date</label>
+                            <input id="birthdate" name="birthdate" type="date" class="form-control" value="<?php echo $birthdate; ?>" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editcountry" class="form-label">Country/Region</label>
+                            <input id="editcountry" name="country" type="text" class="form-control" list="editcountries" value="<?php echo $player['COUNTRY']; ?>" required>
+                            <datalist id="editcountries">
+                                <option value="Philippines">
+                                <option value="Singapore">
+                                <option value="Malaysia">
+                                <option value="Japan">
+                                <option value="United States">
+                            </datalist>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="city" class="form-label">City</label>
+                            <input id="city" name="city" type="text" class="form-control" value="<?php echo $player['CITY']; ?>" required>
+                        </div>
+                        <div class="col-12">
+                            <label for="shortbio" class="form-label">Short Bio <span class="text-muted small">(optional)</span></label>
+                            <textarea id="shortbio" name="shortbio" class="form-control" rows="3"><?php echo $player['SHORT_BIO']; ?></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label for="newpicture" class="form-label">Profile Picture <span class="text-muted small">(optional)</span></label>
+                            <input id="newpicture" name="picture" type="file" class="form-control" accept=".jpg, .png, .jpeg, .gif">
+                        </div>
+                        <div class="col-12">
+                            <p class="fw-bold mb-0 mt-2">Change password <span class="text-muted small fw-normal">(leave blank to keep your password)</span></p>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="currentpassword" class="form-label">Current Password</label>
+                            <input id="currentpassword" name="currentpassword" type="password" class="form-control">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="newpassword" class="form-label">New Password</label>
+                            <input id="newpassword" name="newpassword" type="password" class="form-control">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="confirmpassword" class="form-label">Confirm New Password</label>
+                            <input id="confirmpassword" name="confirmpassword" type="password" class="form-control">
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary">Save profile</button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
 
