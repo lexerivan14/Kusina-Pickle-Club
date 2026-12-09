@@ -1,31 +1,35 @@
-
+/*
+   Kusina Pickle Club: minimal court style
+   Idea:   "kusina" = kitchen, the non-volley zone of a pickleball court.
+   Colour: white page, court blue for actions, ball yellow only as a fill behind dark text.
+   Type:   Barlow (body) and Barlow Semi Condensed (headings), like court signage.
+   Rules:  no shadows, thin lines, one bold picture (the court plan in the hero).
+*/
 
 /* ---------- 1. Colors and font ---------- */
 :root {
-    --paper:  #F4F2EE;   /* warm off-white page background */
-    --white:  #FBFAF7;   /* matte surface for cards and inputs */
-    --mist:   #EAE7E2;   /* soft grey fill */
-    --ink:    #2B2A28;   /* charcoal: text and main buttons */
-    --grey:   #6E6B66;   /* secondary text */
-    --line:   #DFDBD5;   /* thin dividers and borders */
-    --accent: #5E7264;   /* muted sage, used sparingly */
-    --accent-soft: rgba(94, 114, 100, 0.22);
+    --paper:  #FFFFFF;   /* page background */
+    --white:  #FFFFFF;   /* surface for cards and inputs */
+    --mist:   #F1F4F6;   /* soft grey fill */
+    --ink:    #14202B;   /* deep court ink: text and main buttons */
+    --grey:   #56636E;   /* secondary text */
+    --line:   #DCE2E7;   /* thin dividers and borders */
+    --accent: #2B6A9B;   /* court blue: links, buttons, open slots */
+    --ball:   #DDF247;   /* ball yellow: kitchen fill, hover on open slots */
+    --accent-soft: rgba(43, 106, 155, 0.25);
 
-    --radius: 2px;       /* crisp edges */
-    --shadow: 0 1px 2px rgba(43, 40, 35, 0.04),
-              0 12px 32px -16px rgba(43, 40, 35, 0.14);
-    --shadow-lift: 0 2px 4px rgba(43, 40, 35, 0.05),
-                   0 20px 40px -18px rgba(43, 40, 35, 0.20);
+    --radius: 4px;
+    --head-font: "Barlow Semi Condensed", "Barlow", "Arial Narrow", sans-serif;
 
     /* tell Bootstrap to use our colors */
-    --bs-primary: var(--ink);
-    --bs-primary-rgb: 43, 42, 40;
+    --bs-primary: var(--accent);
+    --bs-primary-rgb: 43, 106, 155;
     --bs-body-color: var(--ink);
     --bs-body-bg: var(--paper);
-    --bs-body-font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
-    --bs-link-color: var(--ink);
-    --bs-link-color-rgb: 43, 42, 40;
-    --bs-link-hover-color: var(--accent);
+    --bs-body-font-family: "Barlow", "Segoe UI", system-ui, sans-serif;
+    --bs-link-color: var(--accent);
+    --bs-link-color-rgb: 43, 106, 155;
+    --bs-link-hover-color: var(--ink);
     --bs-border-color: var(--line);
     --bs-border-radius: var(--radius);
     --bs-border-radius-sm: var(--radius);
@@ -34,26 +38,29 @@
 
 body {
     font-family: var(--bs-body-font-family);
+    font-size: 1.0625rem;
     background: var(--paper);
     color: var(--ink);
-    line-height: 1.65;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
 }
 
 p {
-    max-width: 68ch;
+    max-width: 66ch;
 }
 
 ::selection {
-    background: var(--accent-soft);
+    background: var(--ball);
+    color: var(--ink);
 }
 
 h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .navbar-brand {
-    font-family: var(--bs-body-font-family);
+    font-family: var(--head-font);
     font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1.15;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
     color: var(--ink) !important;
+    text-wrap: balance;
 }
 
 .text-muted {
@@ -67,16 +74,16 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .navbar-brand {
 /* ---------- 2. Landing page ---------- */
 .section-line {
     border-top: 1px solid var(--line);
-    padding-top: clamp(3rem, 7vw, 6rem);
-    padding-bottom: clamp(3rem, 7vw, 6rem);
+    padding-top: clamp(3rem, 7vw, 5.5rem);
+    padding-bottom: clamp(3rem, 7vw, 5.5rem);
 }
 
 .display-title {
     display: inline-block;
-    font-size: clamp(2rem, 4.5vw, 3.2rem);
+    font-family: var(--head-font);
+    font-size: clamp(2rem, 4vw, 2.75rem);
     font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.035em;
+    line-height: 1.05;
     color: var(--ink) !important;
     text-decoration: none;
 }
@@ -85,15 +92,54 @@ h2.display-title {
     display: block;
 }
 
-.brand-title {
-    font-size: clamp(3.2rem, 9vw, 6.5rem);
-    font-weight: 700;
-    line-height: 0.92;
-    letter-spacing: -0.05em;
+/* hero: headline and buttons above, court plan full width below */
+.hero {
+    padding-top: clamp(2.5rem, 6vw, 5rem);
+    padding-bottom: clamp(2.5rem, 5vw, 4rem);
 }
 
+.brand-title {
+    font-size: clamp(3.4rem, 10vw, 7.5rem);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    margin: 0;
+}
+
+.court-figure {
+    margin: clamp(2rem, 5vw, 3.5rem) 0 0;
+}
+
+/* width is capped from a height limit so the court keeps its shape (drawing is 444 x 220) */
+.court-plan {
+    display: block;
+    width: 100%;
+    max-width: calc(min(42vh, 420px) * 444 / 220);
+    height: auto;
+}
+
+.court-figure figcaption {
+    margin-top: 0.75rem;
+    color: var(--grey);
+    font-size: 0.95rem;
+}
+
+/* wide screens: caption sits beside the court, level with its baseline */
+@media (min-width: 992px) {
+    .court-figure {
+        display: flex;
+        align-items: flex-end;
+        gap: 2rem;
+    }
+    .court-figure figcaption {
+        margin: 0 0 1rem;
+        max-width: 22ch;
+        font-size: 1.05rem;
+    }
+}
+
+/* old photo hero, kept for pages that may still use it */
 .hero-photo {
-    box-shadow: var(--shadow);
     width: 100%;
     height: clamp(280px, 42vw, 520px);
     object-fit: cover;
@@ -105,12 +151,11 @@ h2.display-title {
     font-weight: 600;
     color: var(--ink);
     text-decoration: none;
-    border-bottom: 1px solid var(--ink);
+    border-bottom: 2px solid var(--ball);
 }
 
 .text-link:hover {
     color: var(--accent);
-    border-bottom-color: var(--accent);
 }
 
 /* open play cards: the whole card is a link */
@@ -123,14 +168,12 @@ h2.display-title {
     overflow: hidden;
     color: var(--ink);
     text-decoration: none;
-    box-shadow: var(--shadow);
-    transition: box-shadow 0.25s ease, transform 0.25s ease;
+    transition: border-color 0.15s ease;
 }
 
 .play-card:hover {
     color: var(--ink);
-    box-shadow: var(--shadow-lift);
-    transform: translateY(-2px);
+    border-color: var(--ink);
 }
 
 .play-card img {
@@ -141,23 +184,23 @@ h2.display-title {
 }
 
 .play-card h3 {
-    font-size: 1.05rem;
+    font-size: 1.15rem;
     margin: 0;
 }
 
 .play-card .level {
     color: var(--grey);
-    font-size: 0.85rem;
+    font-size: 0.9rem;
 }
 
 .play-card .when {
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     font-weight: 600;
 }
 
 .play-card .price {
     font-weight: 600;
-    color: var(--accent);
+    color: var(--ink);
 }
 
 /* court photos with name and price underneath */
@@ -173,16 +216,10 @@ h2.display-title {
     object-fit: cover;
     display: block;
     border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    transition: box-shadow 0.25s ease;
 }
 
 .court-card:hover {
     color: var(--accent);
-}
-
-.court-card:hover img {
-    box-shadow: var(--shadow-lift);
 }
 
 /* today's time slots in one row */
@@ -202,9 +239,9 @@ h2.display-title {
 }
 
 .rental-day {
-    font-size: 2.4rem;
+    font-family: var(--head-font);
+    font-size: 2.6rem;
     font-weight: 700;
-    letter-spacing: -0.04em;
     line-height: 1;
 }
 
@@ -214,37 +251,37 @@ h2.display-title {
 
 .slot-pill {
     display: inline-block;
-    padding: 0.5rem 1.1rem;
-    border: 1px solid var(--line);
+    padding: 0.55rem 1.1rem;
+    border: 1px solid var(--accent);
     background: var(--white);
     border-radius: var(--radius);
-    color: var(--ink);
-    font-size: 0.88rem;
-    font-weight: 500;
+    color: var(--accent);
+    font-size: 0.95rem;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     text-decoration: none;
     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .slot-pill:hover {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--white);
+    background: var(--ball);
+    border-color: var(--ink);
+    color: var(--ink);
 }
 
 /* ---------- 3. Navigation bar (other pages) ---------- */
 .navbar {
-    background: rgba(244, 242, 238, 0.92) !important;
+    background: var(--paper) !important;
     background-image: none !important;
     border-bottom: 1px solid var(--line);
-    padding-top: 1rem;
-    padding-bottom: 1rem;
-    backdrop-filter: saturate(1.2) blur(8px);
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
 }
 
 .navbar .navbar-brand {
+    font-size: 1.5rem;
     font-weight: 700;
-    letter-spacing: -0.03em;
 }
 
 .navbar .nav-link {
@@ -280,23 +317,29 @@ h2.display-title {
 /* ---------- 4. Buttons ---------- */
 .btn {
     font-weight: 600;
-    letter-spacing: 0.005em;
     padding-left: 1.25rem;
     padding-right: 1.25rem;
+    min-height: 44px;
     border-radius: var(--radius);
     background-image: none !important;
     text-shadow: none !important;
     box-shadow: none !important;
 }
 
+.btn-sm {
+    min-height: 36px;
+}
+
 .btn-primary,
 .btn-dark {
-    --bs-btn-bg: var(--ink);
-    --bs-btn-border-color: var(--ink);
-    --bs-btn-hover-bg: var(--accent);
-    --bs-btn-hover-border-color: var(--accent);
-    --bs-btn-active-bg: var(--accent);
-    --bs-btn-active-border-color: var(--accent);
+    --bs-btn-color: #FFFFFF;
+    --bs-btn-bg: var(--accent);
+    --bs-btn-border-color: var(--accent);
+    --bs-btn-hover-color: #FFFFFF;
+    --bs-btn-hover-bg: var(--ink);
+    --bs-btn-hover-border-color: var(--ink);
+    --bs-btn-active-bg: var(--ink);
+    --bs-btn-active-border-color: var(--ink);
     --bs-btn-disabled-bg: var(--grey);
     --bs-btn-disabled-border-color: var(--grey);
 }
@@ -304,17 +347,19 @@ h2.display-title {
 .btn-outline-primary {
     --bs-btn-color: var(--ink);
     --bs-btn-border-color: var(--ink);
-    --bs-btn-hover-bg: var(--ink);
+    --bs-btn-hover-color: var(--ink);
+    --bs-btn-hover-bg: var(--ball);
     --bs-btn-hover-border-color: var(--ink);
-    --bs-btn-active-bg: var(--ink);
+    --bs-btn-active-color: var(--ink);
+    --bs-btn-active-bg: var(--ball);
     --bs-btn-active-border-color: var(--ink);
 }
 
 .btn-warning {
-    --bs-btn-color: var(--white);
-    --bs-btn-bg: var(--accent);
-    --bs-btn-border-color: var(--accent);
-    --bs-btn-hover-color: var(--white);
+    --bs-btn-color: var(--ink);
+    --bs-btn-bg: var(--ball);
+    --bs-btn-border-color: var(--ball);
+    --bs-btn-hover-color: #FFFFFF;
     --bs-btn-hover-bg: var(--ink);
     --bs-btn-hover-border-color: var(--ink);
 }
@@ -322,9 +367,9 @@ h2.display-title {
 .btn-outline-danger {
     --bs-btn-color: var(--grey);
     --bs-btn-border-color: var(--line);
-    --bs-btn-hover-color: var(--white);
-    --bs-btn-hover-bg: #8C4A3F;
-    --bs-btn-hover-border-color: #8C4A3F;
+    --bs-btn-hover-color: #FFFFFF;
+    --bs-btn-hover-bg: #A33A2C;
+    --bs-btn-hover-border-color: #A33A2C;
 }
 
 .btn:focus-visible,
@@ -336,23 +381,34 @@ h2.display-title {
     outline: none;
 }
 
+a:focus-visible,
+.slot-open:focus-visible,
+.accordion-button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
 /* ---------- 5. Cards, tables, badges, forms ---------- */
 .card {
     background: var(--white);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    box-shadow: none;
 }
 
 .card-body {
-    padding: clamp(1.25rem, 2.5vw, 2rem);
+    padding: clamp(1.25rem, 2.5vw, 1.75rem);
 }
 
 .card-header {
     background: var(--white);
     border-bottom: 1px solid var(--line);
     font-weight: 600;
-    padding: 1rem clamp(1.25rem, 2.5vw, 2rem);
+    padding: 1rem clamp(1.25rem, 2.5vw, 1.75rem);
+}
+
+.card-footer {
+    background: var(--white) !important;
 }
 
 .table {
@@ -364,10 +420,8 @@ h2.display-title {
 .table > thead.table-secondary th {
     background-color: var(--white) !important;
     color: var(--grey) !important;
-    font-size: 0.75rem;
+    font-size: 0.9rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
     border-bottom: 1px solid var(--ink);
 }
 
@@ -386,25 +440,28 @@ h2.display-title {
 
 .badge {
     font-weight: 600;
+    font-size: 0.85rem;
     border-radius: var(--radius);
-    padding: 0.4em 0.75em;
+    padding: 0.35em 0.65em;
 }
 
+/* slots-left badge: a small yellow ball tag */
 .badge.bg-primary,
 .badge.bg-success {
-    background-color: transparent !important;
-    color: var(--accent);
-    border: 1px solid var(--accent);
+    background-color: var(--ball) !important;
+    color: var(--ink);
 }
 
 .form-label {
     font-weight: 600;
-    font-size: 0.82rem;
-    color: var(--grey);
+    font-size: 0.9rem;
+    color: var(--ink);
 }
 
 .form-control,
 .form-select {
+    font-size: 1rem;
+    min-height: 44px;
     border-color: var(--line);
     border-radius: var(--radius);
     background-color: var(--white);
@@ -418,8 +475,7 @@ h2.display-title {
 .alert {
     border-radius: var(--radius);
     border: 1px solid var(--line);
-    border-left: 2px solid var(--accent);
-    background: var(--white);
+    background: var(--mist);
     color: var(--ink);
 }
 
@@ -449,7 +505,7 @@ h2.display-title {
 .nav-tabs .nav-link.active {
     color: var(--ink);
     background: transparent;
-    border-bottom: 2px solid var(--ink);
+    border-bottom: 3px solid var(--ball);
 }
 
 /* ---------- 7. Footer ---------- */
@@ -476,20 +532,15 @@ footer.bg-dark {
     * {
         transition: none !important;
     }
-    .play-card:hover {
-        transform: none;
-    }
 }
 
-/* light grey placeholder while photos load (or when offline);
-   photos are slightly desaturated so they sit in the muted palette */
+/* light grey placeholder while photos load (or when offline) */
 .hero-photo,
 .play-card img,
 .court-card img,
 .court-side-photo,
 .play-photo {
     background-color: var(--mist);
-    filter: saturate(0.82) contrast(0.97);
 }
 
 /* ---------- Court time slots (Rent a court) ---------- */
@@ -499,17 +550,18 @@ footer.bg-dark {
     min-height: 200px;
     object-fit: cover;
     display: block;
-    background-color: var(--line);
+    background-color: var(--mist);
 }
 
 .slot {
     display: inline-block;
     min-width: 92px;
-    padding: 0.4rem 0.6rem;
+    padding: 0.5rem 0.6rem;
     border-radius: var(--radius);
-    font-size: 0.85rem;
-    font-weight: 500;
+    font-size: 0.95rem;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     text-align: center;
     border: 1px solid transparent;
 }
@@ -518,12 +570,14 @@ footer.bg-dark {
     background: var(--white);
     border-color: var(--accent);
     color: var(--accent);
+    text-decoration: none;
     cursor: pointer;
 }
 
 .slot-open:hover {
-    background: var(--accent);
-    color: var(--white);
+    background: var(--ball);
+    border-color: var(--ink);
+    color: var(--ink);
 }
 
 .slot-booked {
@@ -535,7 +589,7 @@ footer.bg-dark {
 .slot-closed {
     background: transparent;
     border-color: var(--line);
-    color: #A9A59F;
+    color: #8A949C;
     text-decoration: line-through;
 }
 
@@ -558,19 +612,18 @@ footer.bg-dark {
 
 /* ---------- Open plays grouped by date ---------- */
 .date-heading {
-    font-size: 0.8rem;
+    font-size: 1.25rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--grey) !important;
+    color: var(--ink) !important;
     margin-bottom: 1.25rem;
     padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--ink);
+    font-variant-numeric: tabular-nums;
 }
 
 .roster {
     padding-left: 1.1rem;
-    font-size: 0.9rem;
+    font-size: 0.95rem;
 }
 
 /* ---------- Receipt ---------- */
@@ -600,7 +653,7 @@ footer.bg-dark {
 
 button.text-link {
     width: auto;
-    border-bottom: 1px solid var(--ink);
+    border-bottom: 2px solid var(--ball);
 }
 
 button.play-card {
@@ -615,10 +668,9 @@ button.slot-pill {
 
 /* search bars on the landing and home pages */
 .search-bar {
-    background: var(--white);
-    border: 1px solid var(--line);
+    background: var(--mist);
+    border: 0;
     border-radius: var(--radius);
-    box-shadow: var(--shadow);
     padding: 1.25rem;
 }
 
@@ -628,7 +680,7 @@ button.slot-pill {
     height: 180px;
     object-fit: cover;
     display: block;
-    background-color: var(--line);
+    background-color: var(--mist);
 }
 
 /* ---------- Profile picture (round) ---------- */
@@ -646,7 +698,7 @@ button.slot-pill {
 
 /* grey person shape when there is no picture yet */
 .avatar-empty {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23A9A59F'%3E%3Ccircle cx='12' cy='9' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238A949C'%3E%3Ccircle cx='12' cy='9' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z'/%3E%3C/svg%3E");
     background-size: 70%;
     background-position: center bottom;
     background-repeat: no-repeat;
@@ -664,9 +716,8 @@ button.slot-pill {
     top: 64px;
     z-index: 10;
     background: var(--white);
-    border: 1px solid var(--line);
+    border: 1px solid var(--ink);
     border-radius: var(--radius);
-    box-shadow: var(--shadow);
     padding: 0.75rem 0.75rem 0.75rem 1.25rem;
 }
 
@@ -677,7 +728,7 @@ button.slot-pill {
     --bs-accordion-inner-border-radius: var(--radius);
     --bs-accordion-btn-focus-box-shadow: 0 0 0 3px var(--accent-soft);
     --bs-accordion-active-bg: var(--white);
-    --bs-accordion-active-color: var(--accent);
+    --bs-accordion-active-color: var(--ink);
 }
 
 .accordion-button {
@@ -714,24 +765,23 @@ button.slot-pill {
     width: 100%;
     height: 150px;
     object-fit: cover;
-    border-radius: 6px;
+    border-radius: var(--radius);
 }
 .admin-photo-empty {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.05);
-    color: #6c757d;
-    font-size: 0.85rem;
+    background: var(--mist);
+    color: var(--grey);
+    font-size: 0.9rem;
 }
 .admin-fields {
     padding: 1rem 1.25rem;
 }
 .admin-id {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: #6c757d;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--grey);
     margin-bottom: 0.5rem;
 }
 .admin-side {
@@ -739,17 +789,19 @@ button.slot-pill {
     border-left: 1px solid var(--bs-border-color);
     display: flex;
     flex-direction: column;
-    background: rgba(0, 0, 0, 0.02);
+    background: var(--mist);
 }
 .admin-count {
-    font-size: 1.6rem;
-    font-weight: 800;
+    font-family: var(--head-font);
+    font-size: 1.8rem;
+    font-weight: 700;
     line-height: 1;
 }
 .admin-count span {
-    font-size: 0.8rem;
+    font-family: var(--bs-body-font-family);
+    font-size: 0.85rem;
     font-weight: 500;
-    color: #6c757d;
+    color: var(--grey);
 }
 .admin-roster {
     max-height: 130px;
