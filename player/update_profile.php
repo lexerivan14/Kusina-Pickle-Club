@@ -1,30 +1,9 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
 
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
-}
-
-//Get the login sent by the previous page
-$email    = $_POST['email'];
-$password = $_POST['password'];
-
-//Hidden fields that carry the player login to the next page
-$hidden = '<input type="hidden" name="email" value="' . $email . '">
-           <input type="hidden" name="password" value="' . $password . '">';
-
-//Check the email and password
-$sqlLogin = "SELECT * FROM PLAYERS WHERE EMAIL = '$email' AND PASSWORD = '$password'";
-$ansLogin = sqlsrv_query($conn, $sqlLogin);
-$player = sqlsrv_fetch_array($ansLogin);
+//The logged-in player comes from the session (set once at log in), never from the form
+$player = current_player();
 
 //If found, remember the player's ID
 $regnum = 0;
@@ -32,82 +11,87 @@ if ($player != null) {
     $regnum = $player['PLAYER_ID'];
 }
 
+//Hidden field that every form on this page sends back (blocks forms sent from other sites)
+$hidden = csrf_field();
+
 //Get the player's profile picture (the newest picture they uploaded)
-$profilephoto = "";
-$sqlPhoto = "SELECT FILEPATH FROM UPLOADS WHERE PLAYER_ID = '$regnum' ORDER BY UPLOAD_ID DESC";
-$ansPhoto = sqlsrv_query($conn, $sqlPhoto);
-$PHOTO = sqlsrv_fetch_array($ansPhoto);
-if ($PHOTO != null) {
-    //only use it if it is a picture (old uploads could be PDF files)
-    $phototype = pathinfo($PHOTO['FILEPATH'], PATHINFO_EXTENSION);
-    if (in_array(strtolower($phototype), array('jpeg', 'png', 'jpg', 'gif'))) {
-        $profilephoto = $PHOTO['FILEPATH'];
-    }
-}
+$profilephoto = profile_photo($regnum);
 
 //Get the new profile details from the Edit profile form
-$firstname       = $_POST['firstname'];
-$lastname        = $_POST['lastname'];
-$mobile          = $_POST['mobile'];
-$birthdate       = $_POST['birthdate'];
-$country         = $_POST['country'];
-$city            = $_POST['city'];
-$shortbio        = $_POST['shortbio'];
-$currentpassword = $_POST['currentpassword'];
-$newpassword     = $_POST['newpassword'];
-$confirmpassword = $_POST['confirmpassword'];
+$firstname       = post('firstname');
+$lastname        = post('lastname');
+$mobile          = post('mobile');
+$birthdate       = post('birthdate');
+$country         = post('country');
+$city            = post('city');
+$shortbio        = post('shortbio');
+$currentpassword = post('currentpassword');
+$newpassword     = post('newpassword');
+$confirmpassword = post('confirmpassword');
 
 //New picture (only checked if the player chose a file)
 $destination = "../Uploads/";
-$filename = $regnum . "_" . basename($_FILES['picture']['name']);
-$targetfilepath = $destination . $filename;
-$allowfile = array('jpeg', 'png', 'jpg', 'gif');
-$filetype = pathinfo($targetfilepath, PATHINFO_EXTENSION);
+$newpicture = file_chosen('picture');
+$pictureproblem = "";
+if ($newpicture) {
+    $pictureproblem = check_image_upload('picture');
+}
 
 //Decide what happens
 if ($player == null) {
-    $message = "Wrong email or password.";
+    $message = "You are logged out. Log in again to edit your profile.";
     $color = "danger";
 } else if ($firstname == "" || $lastname == "" || $birthdate == "" || $country == "" || $city == "") {
     $message = "Please fill in your name, birth date, country and city. Nothing was changed.";
     $color = "warning";
-} else if ($newpassword != "" && $currentpassword != $password) {
+} else if ($newpassword != "" && !password_matches($currentpassword, $player['PASSWORD'])) {
     $message = "Your current password is incorrect. Nothing was changed.";
+    $color = "warning";
+} else if ($newpassword != "" && strlen($newpassword) < 8) {
+    $message = "Your new password must be at least 8 characters long. Nothing was changed.";
     $color = "warning";
 } else if ($newpassword != $confirmpassword) {
     $message = "The new passwords do not match. Nothing was changed.";
     $color = "warning";
-} else if ($_FILES['picture']['name'] != "" && in_array(strtolower($filetype), $allowfile) == false) {
-    $message = "Only JPG, PNG or GIF pictures are allowed. Nothing was changed.";
+} else if ($pictureproblem != "") {
+    $message = $pictureproblem . " Nothing was changed.";
     $color = "warning";
 } else {
     //Update the personal details (and the password, if a new one was typed)
     if ($newpassword != "") {
-        $sql = "UPDATE PLAYERS SET FIRST_NAME = '$firstname', LAST_NAME = '$lastname', MOBILE = '$mobile',
-                BIRTH_DATE = '$birthdate', COUNTRY = '$country', CITY = '$city', SHORT_BIO = '$shortbio',
-                PASSWORD = '$newpassword'
-                WHERE PLAYER_ID = '$regnum'";
+        $sql = "UPDATE PLAYERS SET FIRST_NAME = ?, LAST_NAME = ?, MOBILE = ?,
+                BIRTH_DATE = ?, COUNTRY = ?, CITY = ?, SHORT_BIO = ?,
+                PASSWORD = ?
+                WHERE PLAYER_ID = ?";
+        //The new password is saved only as a hash
+        $sqlParams = [$firstname, $lastname, $mobile, $birthdate, $country, $city, $shortbio, password_hash($newpassword, PASSWORD_DEFAULT), $regnum];
     } else {
-        $sql = "UPDATE PLAYERS SET FIRST_NAME = '$firstname', LAST_NAME = '$lastname', MOBILE = '$mobile',
-                BIRTH_DATE = '$birthdate', COUNTRY = '$country', CITY = '$city', SHORT_BIO = '$shortbio'
-                WHERE PLAYER_ID = '$regnum'";
+        $sql = "UPDATE PLAYERS SET FIRST_NAME = ?, LAST_NAME = ?, MOBILE = ?,
+                BIRTH_DATE = ?, COUNTRY = ?, CITY = ?, SHORT_BIO = ?
+                WHERE PLAYER_ID = ?";
+        $sqlParams = [$firstname, $lastname, $mobile, $birthdate, $country, $city, $shortbio, $regnum];
     }
-    $result = sqlsrv_query($conn, $sql);
+    $result = db_query($sql, $sqlParams);
     if ($result == false) {
-        die(print_r(sqlsrv_errors(), true));
+        fail();
     }
     $message = "Your profile was updated.";
     $color = "success";
 
     //Save the new picture (the newest upload becomes the profile picture)
-    if ($_FILES['picture']['name'] != "") {
-        $finalfolder = move_uploaded_file($_FILES['picture']['tmp_name'], $targetfilepath);
+    if ($newpicture) {
+        //New random file name (example: 1005_3f9c2a1b7d4e6f80.jpg), never the name it was sent with
+        $saved = save_image_upload('picture', $destination, $regnum . "_");
+        $finalfolder = $saved['ok'];
         if ($finalfolder) {
+            $filename       = $saved['filename'];
+            $targetfilepath = $saved['path'];
             $sql2 = "INSERT INTO UPLOADS (FILENAME, FILEPATH, DATE_UPLOADED, PLAYER_ID)
-                     VALUES ('$filename', '$targetfilepath', GETDATE(), '$regnum')";
-            $result2 = sqlsrv_query($conn, $sql2);
+                     VALUES (?, ?, GETDATE(), ?)";
+            $sql2Params = [$filename, $targetfilepath, $regnum];
+            $result2 = db_query($sql2, $sql2Params);
             if ($result2 == false) {
-                die(print_r(sqlsrv_errors(), true));
+                fail();
             }
             $profilephoto = $targetfilepath;   //show the new picture in the navbar right away
         } else {
@@ -116,11 +100,9 @@ if ($player == null) {
         }
     }
 
-    //The password changed: the hidden login fields must carry the new one from now on
+    //The password changed: give the session a new id so an old copy of it stops working
     if ($newpassword != "") {
-        $password = $newpassword;
-        $hidden = '<input type="hidden" name="email" value="' . $email . '">
-           <input type="hidden" name="password" value="' . $password . '">';
+        session_regenerate_id(true);
         $message = $message . " Your new password is now active.";
     }
 }
@@ -161,19 +143,19 @@ if ($player == null) {
                     </form>
                     <span class="nav-link d-flex align-items-center">
                         <?php if ($profilephoto != "") { ?>
-                            <img src="<?php echo $profilephoto; ?>" class="avatar avatar-sm" alt="Profile picture">
+                            <img src="<?php echo h($profilephoto); ?>" class="avatar avatar-sm" alt="Profile picture">
                         <?php } else { ?>
                             <span class="avatar avatar-sm avatar-empty"></span>
                         <?php } ?>
                     </span>
-                    <a class="nav-link" href="../index.php">Log out</a>
+                    <a class="nav-link" href="../account/logout.php">Log out</a>
                 </div>
             </div>
         </div>
     </nav>
 
     <div class="container py-5" style="max-width: 600px;">
-        <div class="alert alert-<?php echo $color; ?>"><?php echo $message; ?></div>
+        <div class="alert alert-<?php echo h($color); ?>"><?php echo h($message); ?></div>
         <div class="d-flex flex-wrap gap-2">
             <form action="dashboard.php" method="POST">
                 <?php echo $hidden; ?>

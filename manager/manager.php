@@ -1,33 +1,19 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
 
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
+//Only the logged-in manager may use this page (set at log in). Stop before any database work.
+if (!is_manager()) {
+    http_response_code(403);
+    show_notice("Manager log in needed", "Log in with the manager account to use this page.");
 }
+$found = 1;
 
-//Get Value inside Form
-$username = $_POST['email'];
-$password = $_POST['password'];
+//Hidden field that every form on this page sends back (blocks forms sent from other sites)
+$hidden = csrf_field();
 
-//The one manager account: only these exact credentials are allowed (written here, not in the database)
-$found = 0;
-if ($username == "manager") {
-    if ($password == "manager123") {
-        $found = 1;
-    }
-}
 
-//Hidden fields that carry the manager login to the next page
-$hidden = '<input type="hidden" name="email" value="' . $username . '">
-           <input type="hidden" name="password" value="' . $password . '">';
+
 
 //Valid times: every 30 minutes from 6:00 AM to 10:00 PM (the facility hours)
 $timeslots = array('6:00 AM', '6:30 AM', '7:00 AM', '7:30 AM', '8:00 AM', '8:30 AM', '9:00 AM', '9:30 AM',
@@ -41,29 +27,36 @@ $maxoptions = array('4', '8', '12', '16', '20', '24');
 
 //Open plays
 $sql1 = "SELECT * FROM OPEN_PLAYS ORDER BY PLAY_DATE";
-$result1 = sqlsrv_query($conn, $sql1);
+$sql1Params = [];
+$result1 = db_query($sql1, $sql1Params);
 
 //Courts (one for the cards, one for the Block Hours dropdown)
 $sql2 = "SELECT * FROM COURTS";
-$result2 = sqlsrv_query($conn, $sql2);
+$sql2Params = [];
+$result2 = db_query($sql2, $sql2Params);
 $sql3 = "SELECT * FROM COURTS";
-$result3 = sqlsrv_query($conn, $sql3);
+$sql3Params = [];
+$result3 = db_query($sql3, $sql3Params);
 
 //All bookings
 $sql4 = "SELECT * FROM BOOKINGS ORDER BY BOOK_DATE, COURT_ID";
-$result4 = sqlsrv_query($conn, $sql4);
+$sql4Params = [];
+$result4 = db_query($sql4, $sql4Params);
 
 //All open play reservations (these are bookings too)
 $sql7 = "SELECT * FROM OPEN_PLAY_PLAYERS ORDER BY JOIN_ID";
-$result7 = sqlsrv_query($conn, $sql7);
+$sql7Params = [];
+$result7 = db_query($sql7, $sql7Params);
 
 //Courts again for the Add Open Play venue dropdown
 $sql6 = "SELECT * FROM COURTS";
-$result6 = sqlsrv_query($conn, $sql6);
+$sql6Params = [];
+$result6 = db_query($sql6, $sql6Params);
 
 //All blocked hours
 $sql5 = "SELECT * FROM BLOCKED_HOURS ORDER BY BLOCK_DATE, COURT_ID";
-$result5 = sqlsrv_query($conn, $sql5);
+$sql5Params = [];
+$result5 = db_query($sql5, $sql5Params);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -90,19 +83,17 @@ $result5 = sqlsrv_query($conn, $sql5);
                     <!-- Manager links: each button carries the login so the manager stays logged in -->
                     <li class="nav-item">
                         <form action="../manager/manager.php" method="POST">
-                            <input type="hidden" name="email" value="<?php echo $username; ?>">
-                            <input type="hidden" name="password" value="<?php echo $password; ?>">
+                            <?php echo csrf_field(); ?>
                             <button type="submit" class="nav-link">Home</button>
                         </form>
                     </li>
                     <li class="nav-item">
                         <form action="../manager/admin.php" method="POST">
-                            <input type="hidden" name="email" value="<?php echo $username; ?>">
-                            <input type="hidden" name="password" value="<?php echo $password; ?>">
+                            <?php echo csrf_field(); ?>
                             <button type="submit" class="nav-link">Player list</button>
                         </form>
                     </li>
-                    <li class="nav-item"><a class="nav-link" href="../index.php">Log out</a></li>
+                    <li class="nav-item"><a class="nav-link" href="../account/logout.php">Log out</a></li>
                 <?php } else { ?>
                     <li class="nav-item"><a class="nav-link" href="../index.php">Home</a></li>
                     <li class="nav-item"><a class="nav-link" href="../index.php#faq">FAQ</a></li>
@@ -178,7 +169,7 @@ $result5 = sqlsrv_query($conn, $sql5);
                                 <select name="venue" class="form-select" required>
                                     <?php
                                         while ($VENUE = sqlsrv_fetch_array($result6)) {
-                                            echo '<option value="' . $VENUE['COURT_ID'] . '">' . $VENUE['COURT_NAME'] . '</option>';
+                                            echo '<option value="' . h($VENUE['COURT_ID']) . '">' . h($VENUE['COURT_NAME']) . '</option>';
                                         }
                                     ?>
                                 </select>
@@ -194,7 +185,7 @@ $result5 = sqlsrv_query($conn, $sql5);
                                             if ($timeslots[$i] == "6:00 AM") {
                                                 $selected = "selected";
                                             }
-                                            echo '<option ' . $selected . '>' . $timeslots[$i] . '</option>';
+                                            echo '<option ' . $selected . '>' . h($timeslots[$i]) . '</option>';
                                             $i = $i + 1;
                                         }
                                     ?>
@@ -210,7 +201,7 @@ $result5 = sqlsrv_query($conn, $sql5);
                                             if ($timeslots[$i] == "8:00 AM") {
                                                 $selected = "selected";
                                             }
-                                            echo '<option ' . $selected . '>' . $timeslots[$i] . '</option>';
+                                            echo '<option ' . $selected . '>' . h($timeslots[$i]) . '</option>';
                                             $i = $i + 1;
                                         }
                                     ?>
@@ -250,19 +241,21 @@ $result5 = sqlsrv_query($conn, $sql5);
                         $openplayid = $PLAY['OPEN_PLAY_ID'];
 
                         //get the players who joined this open play (not the ones who left)
-                        $sqlJoined = "SELECT PLAYER_ID, SLOTS FROM OPEN_PLAY_PLAYERS WHERE OPEN_PLAY_ID = '$openplayid' AND STATUS = 'Joined'";
-                        $ansJoined = sqlsrv_query($conn, $sqlJoined);
+                        $sqlJoined = "SELECT PLAYER_ID, SLOTS FROM OPEN_PLAY_PLAYERS WHERE OPEN_PLAY_ID = ? AND STATUS = 'Joined'";
+                        $sqlJoinedParams = [$openplayid];
+                        $ansJoined = db_query($sqlJoined, $sqlJoinedParams);
                         $roster = "";
                         $joined = 0;
                         while ($JOINED = sqlsrv_fetch_array($ansJoined)) {
                             $playerid = $JOINED['PLAYER_ID'];
 
                             //get the name of the player
-                            $sqlName = "SELECT FIRST_NAME, LAST_NAME FROM PLAYERS WHERE PLAYER_ID = '$playerid'";
-                            $ansName = sqlsrv_query($conn, $sqlName);
+                            $sqlName = "SELECT FIRST_NAME, LAST_NAME FROM PLAYERS WHERE PLAYER_ID = ?";
+                            $sqlNameParams = [$playerid];
+                            $ansName = db_query($sqlName, $sqlNameParams);
                             $NAME = sqlsrv_fetch_array($ansName);
 
-                            $roster = $roster . '<li class="list-group-item py-1">' . $playerid . ' - ' . $NAME['FIRST_NAME'] . ' ' . $NAME['LAST_NAME'] . ' &times;' . $JOINED['SLOTS'] . '</li>';
+                            $roster = $roster . '<li class="list-group-item py-1">' . h($playerid) . ' - ' . h($NAME['FIRST_NAME']) . ' ' . h($NAME['LAST_NAME']) . ' &times;' . h($JOINED['SLOTS']) . '</li>';
                             $joined = $joined + $JOINED['SLOTS'];
                         }
                         if ($roster == "") {
@@ -271,24 +264,25 @@ $result5 = sqlsrv_query($conn, $sql5);
 
                         //venue dropdown with this open play's venue already selected
                         $sqlVenues = "SELECT * FROM COURTS";
-                        $ansVenues = sqlsrv_query($conn, $sqlVenues);
+                        $sqlVenuesParams = [];
+                        $ansVenues = db_query($sqlVenues, $sqlVenuesParams);
                         $venueOptions = "";
                         while ($VENUE = sqlsrv_fetch_array($ansVenues)) {
                             $selected = "";
                             if ($VENUE['COURT_ID'] == $PLAY['COURT_ID']) {
                                 $selected = "selected";
                             }
-                            $venueOptions = $venueOptions . '<option value="' . $VENUE['COURT_ID'] . '" ' . $selected . '>' . $VENUE['COURT_NAME'] . '</option>';
+                            $venueOptions = $venueOptions . '<option value="' . h($VENUE['COURT_ID']) . '" ' . $selected . '>' . h($VENUE['COURT_NAME']) . '</option>';
                         }
 
                         //Start and End dropdowns with this open play's times selected
                         $startOptions = "";
                         $endOptions = "";
                         if (in_array($PLAY['START_TIME'], $timeslots) == false) {
-                            $startOptions = '<option selected>' . $PLAY['START_TIME'] . '</option>';   //old time: shown so the admin can change it
+                            $startOptions = '<option selected>' . h($PLAY['START_TIME']) . '</option>';   //old time: shown so the admin can change it
                         }
                         if (in_array($PLAY['END_TIME'], $timeslots) == false) {
-                            $endOptions = '<option selected>' . $PLAY['END_TIME'] . '</option>';
+                            $endOptions = '<option selected>' . h($PLAY['END_TIME']) . '</option>';
                         }
                         $i = 0;
                         while ($i < $slotcount) {
@@ -296,13 +290,13 @@ $result5 = sqlsrv_query($conn, $sql5);
                             if ($timeslots[$i] == $PLAY['START_TIME']) {
                                 $selected = "selected";
                             }
-                            $startOptions = $startOptions . '<option ' . $selected . '>' . $timeslots[$i] . '</option>';
+                            $startOptions = $startOptions . '<option ' . $selected . '>' . h($timeslots[$i]) . '</option>';
 
                             $selected = "";
                             if ($timeslots[$i] == $PLAY['END_TIME']) {
                                 $selected = "selected";
                             }
-                            $endOptions = $endOptions . '<option ' . $selected . '>' . $timeslots[$i] . '</option>';
+                            $endOptions = $endOptions . '<option ' . $selected . '>' . h($timeslots[$i]) . '</option>';
                             $i = $i + 1;
                         }
 
@@ -323,7 +317,7 @@ $result5 = sqlsrv_query($conn, $sql5);
                             if ($courts == 1) {
                                 $courtword = "court";
                             }
-                            $maxOptionsHtml = $maxOptionsHtml . '<option value="' . $value . '" ' . $selected . ' ' . $disabled . '>' . $value . ' (' . $courts . ' ' . $courtword . ')</option>';
+                            $maxOptionsHtml = $maxOptionsHtml . '<option value="' . h($value) . '" ' . $selected . ' ' . h($disabled) . '>' . h($value) . ' (' . h($courts) . ' ' . h($courtword) . ')</option>';
                             $courts = $courts + 1;
                         }
 
@@ -336,7 +330,7 @@ $result5 = sqlsrv_query($conn, $sql5);
                             if ($levels[$i] == $PLAY['SKILL_LEVEL']) {
                                 $selected = "selected";
                             }
-                            $skillOptions = $skillOptions . '<option ' . $selected . '>' . $levels[$i] . '</option>';
+                            $skillOptions = $skillOptions . '<option ' . $selected . '>' . h($levels[$i]) . '</option>';
                             $i = $i + 1;
                         }
 
@@ -344,10 +338,10 @@ $result5 = sqlsrv_query($conn, $sql5);
                         $playPhoto = '<div class="admin-photo admin-photo-empty">No photo yet</div>';
                         $removePlayPhoto = "";
                         if ($PLAY['OPEN_PLAY_PHOTO'] != null) {
-                            $playPhoto = '<img src="../' . $PLAY['OPEN_PLAY_PHOTO'] . '" class="admin-photo" alt="Open play photo">';
+                            $playPhoto = '<img src="../' . h($PLAY['OPEN_PLAY_PHOTO']) . '" class="admin-photo" alt="Open play photo">';
                             $removePlayPhoto = '<form action="manager_openplay_photo_remove.php" method="POST">
                                         ' . $hidden . '
-                                        <input type="hidden" name="openplay" value="' . $openplayid . '">
+                                        <input type="hidden" name="openplay" value="' . h($openplayid) . '">
                                         <button type="submit" class="btn btn-link btn-sm text-danger p-0">Remove photo</button>
                                     </form>';
                         }
@@ -366,7 +360,7 @@ $result5 = sqlsrv_query($conn, $sql5);
                                         ' . $playPhoto . '
                                         <form action="manager_openplay_photo.php" method="POST" enctype="multipart/form-data" class="mt-2">
                                             ' . $hidden . '
-                                            <input type="hidden" name="openplay" value="' . $openplayid . '">
+                                            <input type="hidden" name="openplay" value="' . h($openplayid) . '">
                                             <div class="input-group input-group-sm">
                                                 <input type="file" name="photo" class="form-control" accept=".jpg, .png, .jpeg, .gif" required>
                                                 <button type="submit" class="btn btn-outline-primary">Upload</button>
@@ -377,27 +371,27 @@ $result5 = sqlsrv_query($conn, $sql5);
 
                                     <!-- Middle: the details (saved by the one Save Changes button, form="saveAll") -->
                                     <div class="col-md-6 admin-fields">
-                                        <div class="admin-id">Open Play No. ' . $openplayid . '</div>
+                                        <div class="admin-id">Open Play No. ' . h($openplayid) . '</div>
                                         <div class="row g-2">
-                                            <div class="col-md-7"><label class="form-label small">Title</label><input type="text" form="saveAll" name="title_' . $openplayid . '" class="form-control form-control-sm" value="' . $PLAY['TITLE'] . '"></div>
-                                            <div class="col-md-5"><label class="form-label small">Venue</label><select form="saveAll" name="venue_' . $openplayid . '" class="form-select form-select-sm">' . $venueOptions . '</select></div>
-                                            <div class="col-md-4"><label class="form-label small">Date</label><input type="date" form="saveAll" name="playdate_' . $openplayid . '" class="form-control form-control-sm" value="' . $PLAY['PLAY_DATE'] . '"></div>
-                                            <div class="col-6 col-md-4"><label class="form-label small">Start</label><select form="saveAll" name="starttime_' . $openplayid . '" class="form-select form-select-sm">' . $startOptions . '</select></div>
-                                            <div class="col-6 col-md-4"><label class="form-label small">End</label><select form="saveAll" name="endtime_' . $openplayid . '" class="form-select form-select-sm">' . $endOptions . '</select></div>
-                                            <div class="col-md-4"><label class="form-label small">Skill Level</label><select form="saveAll" name="skill_' . $openplayid . '" class="form-select form-select-sm">' . $skillOptions . '</select></div>
-                                            <div class="col-6 col-md-4"><label class="form-label small">Max Players</label><select form="saveAll" name="maxplayers_' . $openplayid . '" class="form-select form-select-sm">' . $maxOptionsHtml . '</select></div>
-                                            <div class="col-6 col-md-4"><label class="form-label small">Fee (PHP)</label><input type="number" form="saveAll" name="fee_' . $openplayid . '" min="0" step="0.01" class="form-control form-control-sm" value="' . $PLAY['FEE'] . '"></div>
+                                            <div class="col-md-7"><label class="form-label small">Title</label><input type="text" form="saveAll" name="title_' . h($openplayid) . '" class="form-control form-control-sm" value="' . h($PLAY['TITLE']) . '"></div>
+                                            <div class="col-md-5"><label class="form-label small">Venue</label><select form="saveAll" name="venue_' . h($openplayid) . '" class="form-select form-select-sm">' . h($venueOptions) . '</select></div>
+                                            <div class="col-md-4"><label class="form-label small">Date</label><input type="date" form="saveAll" name="playdate_' . h($openplayid) . '" class="form-control form-control-sm" value="' . h($PLAY['PLAY_DATE']) . '"></div>
+                                            <div class="col-6 col-md-4"><label class="form-label small">Start</label><select form="saveAll" name="starttime_' . h($openplayid) . '" class="form-select form-select-sm">' . h($startOptions) . '</select></div>
+                                            <div class="col-6 col-md-4"><label class="form-label small">End</label><select form="saveAll" name="endtime_' . h($openplayid) . '" class="form-select form-select-sm">' . h($endOptions) . '</select></div>
+                                            <div class="col-md-4"><label class="form-label small">Skill Level</label><select form="saveAll" name="skill_' . h($openplayid) . '" class="form-select form-select-sm">' . h($skillOptions) . '</select></div>
+                                            <div class="col-6 col-md-4"><label class="form-label small">Max Players</label><select form="saveAll" name="maxplayers_' . h($openplayid) . '" class="form-select form-select-sm">' . h($maxOptionsHtml) . '</select></div>
+                                            <div class="col-6 col-md-4"><label class="form-label small">Fee (PHP)</label><input type="number" form="saveAll" name="fee_' . h($openplayid) . '" min="0" step="0.01" class="form-control form-control-sm" value="' . h($PLAY['FEE']) . '"></div>
                                         </div>
                                     </div>
 
                                     <!-- Right: slots, roster and delete -->
                                     <div class="col-md-3 admin-side">
-                                        <div class="admin-count">' . $joined . ' <span>of ' . $PLAY['MAX_PLAYERS'] . ' slots taken</span></div>
+                                        <div class="admin-count">' . h($joined) . ' <span>of ' . h($PLAY['MAX_PLAYERS']) . ' slots taken</span></div>
                                         <div class="fw-bold small mt-3">Player Roster</div>
                                         <ul class="list-group list-group-flush small admin-roster">' . $roster . '</ul>
                                         <form action="manager_openplay_delete.php" method="POST" class="mt-auto pt-3">
                                             ' . $hidden . '
-                                            <input type="hidden" name="openplay" value="' . $openplayid . '">
+                                            <input type="hidden" name="openplay" value="' . h($openplayid) . '">
                                             <button type="submit" class="btn btn-sm btn-outline-danger w-100">Delete Open Play</button>
                                         </form>
                                     </div>
@@ -444,19 +438,21 @@ $result5 = sqlsrv_query($conn, $sql5);
                         $courtid = $COURT['COURT_ID'];
 
                         //get the players who booked this court (not the cancelled ones), by date
-                        $sqlBooked = "SELECT * FROM BOOKINGS WHERE COURT_ID = '$courtid' AND STATUS = 'Booked' ORDER BY BOOK_DATE";
-                        $ansBooked = sqlsrv_query($conn, $sqlBooked);
+                        $sqlBooked = "SELECT * FROM BOOKINGS WHERE COURT_ID = ? AND STATUS = 'Booked' ORDER BY BOOK_DATE";
+                        $sqlBookedParams = [$courtid];
+                        $ansBooked = db_query($sqlBooked, $sqlBookedParams);
                         $courtRoster = "";
                         $bookedcount = 0;
                         while ($BOOKED = sqlsrv_fetch_array($ansBooked)) {
                             $playerid = $BOOKED['PLAYER_ID'];
 
                             //get the name of the player
-                            $sqlName = "SELECT FIRST_NAME, LAST_NAME FROM PLAYERS WHERE PLAYER_ID = '$playerid'";
-                            $ansName = sqlsrv_query($conn, $sqlName);
+                            $sqlName = "SELECT FIRST_NAME, LAST_NAME FROM PLAYERS WHERE PLAYER_ID = ?";
+                            $sqlNameParams = [$playerid];
+                            $ansName = db_query($sqlName, $sqlNameParams);
                             $NAME = sqlsrv_fetch_array($ansName);
 
-                            $courtRoster = $courtRoster . '<li class="list-group-item py-1">' . $playerid . ' - ' . $NAME['FIRST_NAME'] . ' ' . $NAME['LAST_NAME'] . '<br><span class="text-muted">' . $BOOKED['BOOK_DATE'] . ', ' . $BOOKED['BOOK_TIME'] . '</span></li>';
+                            $courtRoster = $courtRoster . '<li class="list-group-item py-1">' . h($playerid) . ' - ' . h($NAME['FIRST_NAME']) . ' ' . h($NAME['LAST_NAME']) . '<br><span class="text-muted">' . h($BOOKED['BOOK_DATE']) . ', ' . h($BOOKED['BOOK_TIME']) . '</span></li>';
                             $bookedcount = $bookedcount + 1;
                         }
                         if ($courtRoster == "") {
@@ -467,10 +463,10 @@ $result5 = sqlsrv_query($conn, $sql5);
                         $photo = '<div class="admin-photo admin-photo-empty">No photo yet</div>';
                         $removePhoto = "";
                         if ($COURT['COURT_PHOTO'] != null) {
-                            $photo = '<img src="../' . $COURT['COURT_PHOTO'] . '" class="admin-photo" alt="Court photo">';
+                            $photo = '<img src="../' . h($COURT['COURT_PHOTO']) . '" class="admin-photo" alt="Court photo">';
                             $removePhoto = '<form action="manager_court_photo_remove.php" method="POST">
                                         ' . $hidden . '
-                                        <input type="hidden" name="court" value="' . $courtid . '">
+                                        <input type="hidden" name="court" value="' . h($courtid) . '">
                                         <button type="submit" class="btn btn-link btn-sm text-danger p-0">Remove photo</button>
                                     </form>';
                         }
@@ -484,7 +480,7 @@ $result5 = sqlsrv_query($conn, $sql5);
                                         ' . $photo . '
                                         <form action="manager_court_photo.php" method="POST" enctype="multipart/form-data" class="mt-2">
                                             ' . $hidden . '
-                                            <input type="hidden" name="court" value="' . $courtid . '">
+                                            <input type="hidden" name="court" value="' . h($courtid) . '">
                                             <div class="input-group input-group-sm">
                                                 <input type="file" name="photo" class="form-control" accept=".jpg, .png, .jpeg, .gif" required>
                                                 <button type="submit" class="btn btn-outline-primary">Upload</button>
@@ -495,22 +491,22 @@ $result5 = sqlsrv_query($conn, $sql5);
 
                                     <!-- Middle: the details (saved by the one Save Changes button, form="saveAll") -->
                                     <div class="col-md-6 admin-fields">
-                                        <div class="admin-id">Court No. ' . $courtid . '</div>
+                                        <div class="admin-id">Court No. ' . h($courtid) . '</div>
                                         <div class="row g-2">
-                                            <div class="col-12"><label class="form-label small">Court Name</label><input type="text" form="saveAll" name="courtname_' . $courtid . '" class="form-control form-control-sm" value="' . $COURT['COURT_NAME'] . '"></div>
-                                            <div class="col-md-8"><label class="form-label small">Location</label><input type="text" form="saveAll" name="location_' . $courtid . '" class="form-control form-control-sm" value="' . $COURT['LOCATION'] . '"></div>
-                                            <div class="col-md-4"><label class="form-label small">Price per Hour (PHP)</label><input type="number" form="saveAll" name="price_' . $courtid . '" min="0" step="0.01" class="form-control form-control-sm" value="' . $COURT['PRICE_PER_HOUR'] . '"></div>
+                                            <div class="col-12"><label class="form-label small">Court Name</label><input type="text" form="saveAll" name="courtname_' . h($courtid) . '" class="form-control form-control-sm" value="' . h($COURT['COURT_NAME']) . '"></div>
+                                            <div class="col-md-8"><label class="form-label small">Location</label><input type="text" form="saveAll" name="location_' . h($courtid) . '" class="form-control form-control-sm" value="' . h($COURT['LOCATION']) . '"></div>
+                                            <div class="col-md-4"><label class="form-label small">Price per Hour (PHP)</label><input type="number" form="saveAll" name="price_' . h($courtid) . '" min="0" step="0.01" class="form-control form-control-sm" value="' . h($COURT['PRICE_PER_HOUR']) . '"></div>
                                         </div>
                                     </div>
 
                                     <!-- Right: price summary and delete -->
                                     <div class="col-md-3 admin-side">
-                                        <div class="admin-count">' . $bookedcount . ' <span>booking(s) &middot; P' . $COURT['PRICE_PER_HOUR'] . ' per hour</span></div>
+                                        <div class="admin-count">' . h($bookedcount) . ' <span>booking(s) &middot; P' . h($COURT['PRICE_PER_HOUR']) . ' per hour</span></div>
                                         <div class="fw-bold small mt-3">Booked by</div>
-                                        <ul class="list-group list-group-flush small admin-roster">' . $courtRoster . '</ul>
+                                        <ul class="list-group list-group-flush small admin-roster">' . h($courtRoster) . '</ul>
                                         <form action="manager_court_delete.php" method="POST" class="mt-auto pt-3">
                                             ' . $hidden . '
-                                            <input type="hidden" name="court" value="' . $courtid . '">
+                                            <input type="hidden" name="court" value="' . h($courtid) . '">
                                             <button type="submit" class="btn btn-sm btn-outline-danger w-100">Delete Court</button>
                                         </form>
                                     </div>
@@ -546,13 +542,15 @@ $result5 = sqlsrv_query($conn, $sql5);
                                 $playerid = $BOOKING['PLAYER_ID'];
 
                                 //get the court name and price
-                                $sqlCourt = "SELECT * FROM COURTS WHERE COURT_ID = '$courtid'";
-                                $ansCourt = sqlsrv_query($conn, $sqlCourt);
+                                $sqlCourt = "SELECT * FROM COURTS WHERE COURT_ID = ?";
+                                $sqlCourtParams = [$courtid];
+                                $ansCourt = db_query($sqlCourt, $sqlCourtParams);
                                 $COURT = sqlsrv_fetch_array($ansCourt);
 
                                 //get the player name
-                                $sqlName = "SELECT FIRST_NAME, LAST_NAME FROM PLAYERS WHERE PLAYER_ID = '$playerid'";
-                                $ansName = sqlsrv_query($conn, $sqlName);
+                                $sqlName = "SELECT FIRST_NAME, LAST_NAME FROM PLAYERS WHERE PLAYER_ID = ?";
+                                $sqlNameParams = [$playerid];
+                                $ansName = db_query($sqlName, $sqlNameParams);
                                 $NAME = sqlsrv_fetch_array($ansName);
 
                                 //only active bookings count as earnings
@@ -561,14 +559,14 @@ $result5 = sqlsrv_query($conn, $sql5);
                                 }
 
                                 echo '<tr>
-                                    <td>KPC-C-' . $BOOKING['BOOKING_ID'] . '</td>
+                                    <td>KPC-C-' . h($BOOKING['BOOKING_ID']) . '</td>
                                     <td>Court rental</td>
-                                    <td>' . $COURT['COURT_NAME'] . '</td>
-                                    <td>' . $BOOKING['BOOK_DATE'] . '</td>
-                                    <td>' . $BOOKING['BOOK_TIME'] . '</td>
-                                    <td>' . $playerid . ' - ' . $NAME['FIRST_NAME'] . ' ' . $NAME['LAST_NAME'] . '</td>
-                                    <td>' . $BOOKING['STATUS'] . '</td>
-                                    <td>PHP ' . $COURT['PRICE_PER_HOUR'] . '</td>
+                                    <td>' . h($COURT['COURT_NAME']) . '</td>
+                                    <td>' . h($BOOKING['BOOK_DATE']) . '</td>
+                                    <td>' . h($BOOKING['BOOK_TIME']) . '</td>
+                                    <td>' . h($playerid) . ' - ' . h($NAME['FIRST_NAME']) . ' ' . h($NAME['LAST_NAME']) . '</td>
+                                    <td>' . h($BOOKING['STATUS']) . '</td>
+                                    <td>PHP ' . h($COURT['PRICE_PER_HOUR']) . '</td>
                                     </tr>';
                             }
 
@@ -579,19 +577,22 @@ $result5 = sqlsrv_query($conn, $sql5);
                                 $slots      = $JOINED['SLOTS'];
 
                                 //get the open play
-                                $sqlPlay = "SELECT * FROM OPEN_PLAYS WHERE OPEN_PLAY_ID = '$openplayid'";
-                                $ansPlay = sqlsrv_query($conn, $sqlPlay);
+                                $sqlPlay = "SELECT * FROM OPEN_PLAYS WHERE OPEN_PLAY_ID = ?";
+                                $sqlPlayParams = [$openplayid];
+                                $ansPlay = db_query($sqlPlay, $sqlPlayParams);
                                 $PLAY = sqlsrv_fetch_array($ansPlay);
 
                                 //get the court of that open play
                                 $courtid = $PLAY['COURT_ID'];
-                                $sqlCourt2 = "SELECT * FROM COURTS WHERE COURT_ID = '$courtid'";
-                                $ansCourt2 = sqlsrv_query($conn, $sqlCourt2);
+                                $sqlCourt2 = "SELECT * FROM COURTS WHERE COURT_ID = ?";
+                                $sqlCourt2Params = [$courtid];
+                                $ansCourt2 = db_query($sqlCourt2, $sqlCourt2Params);
                                 $COURT2 = sqlsrv_fetch_array($ansCourt2);
 
                                 //get the player name
-                                $sqlName2 = "SELECT FIRST_NAME, LAST_NAME FROM PLAYERS WHERE PLAYER_ID = '$playerid'";
-                                $ansName2 = sqlsrv_query($conn, $sqlName2);
+                                $sqlName2 = "SELECT FIRST_NAME, LAST_NAME FROM PLAYERS WHERE PLAYER_ID = ?";
+                                $sqlName2Params = [$playerid];
+                                $ansName2 = db_query($sqlName2, $sqlName2Params);
                                 $NAME2 = sqlsrv_fetch_array($ansName2);
 
                                 //fee is per slot, so multiply by the slots reserved
@@ -603,20 +604,20 @@ $result5 = sqlsrv_query($conn, $sql5);
                                 }
 
                                 echo '<tr>
-                                    <td>KPC-O-' . $JOINED['JOIN_ID'] . '</td>
-                                    <td>Open play (' . $slots . ' slot/s)</td>
-                                    <td>' . $COURT2['COURT_NAME'] . '</td>
-                                    <td>' . $PLAY['PLAY_DATE'] . '</td>
-                                    <td>' . $PLAY['START_TIME'] . ' - ' . $PLAY['END_TIME'] . '</td>
-                                    <td>' . $playerid . ' - ' . $NAME2['FIRST_NAME'] . ' ' . $NAME2['LAST_NAME'] . '</td>
-                                    <td>' . $JOINED['STATUS'] . '</td>
-                                    <td>PHP ' . $paid . '</td>
+                                    <td>KPC-O-' . h($JOINED['JOIN_ID']) . '</td>
+                                    <td>Open play (' . h($slots) . ' slot/s)</td>
+                                    <td>' . h($COURT2['COURT_NAME']) . '</td>
+                                    <td>' . h($PLAY['PLAY_DATE']) . '</td>
+                                    <td>' . h($PLAY['START_TIME']) . ' - ' . h($PLAY['END_TIME']) . '</td>
+                                    <td>' . h($playerid) . ' - ' . h($NAME2['FIRST_NAME']) . ' ' . h($NAME2['LAST_NAME']) . '</td>
+                                    <td>' . h($JOINED['STATUS']) . '</td>
+                                    <td>PHP ' . h($paid) . '</td>
                                     </tr>';
                             }
                         ?>
                     </table>
                 </div>
-                <h4 class="text-end">Total Earnings: PHP <?php echo $total; ?></h4>
+                <h4 class="text-end">Total Earnings: PHP <?php echo h($total); ?></h4>
             </div>
 
             <!-- ===== BLOCKED HOURS ===== -->
@@ -633,7 +634,7 @@ $result5 = sqlsrv_query($conn, $sql5);
                                 <select name="court" class="form-select" required>
                                     <?php
                                         while ($OPTION = sqlsrv_fetch_array($result3)) {
-                                            echo '<option value="' . $OPTION['COURT_ID'] . '">' . $OPTION['COURT_NAME'] . '</option>';
+                                            echo '<option value="' . h($OPTION['COURT_ID']) . '">' . h($OPTION['COURT_NAME']) . '</option>';
                                         }
                                     ?>
                                 </select>
@@ -683,19 +684,20 @@ $result5 = sqlsrv_query($conn, $sql5);
                                 $courtid = $BLOCK['COURT_ID'];
 
                                 //get the court name
-                                $sqlCourt = "SELECT COURT_NAME FROM COURTS WHERE COURT_ID = '$courtid'";
-                                $ansCourt = sqlsrv_query($conn, $sqlCourt);
+                                $sqlCourt = "SELECT COURT_NAME FROM COURTS WHERE COURT_ID = ?";
+                                $sqlCourtParams = [$courtid];
+                                $ansCourt = db_query($sqlCourt, $sqlCourtParams);
                                 $COURT = sqlsrv_fetch_array($ansCourt);
 
                                 echo '<tr>
-                                    <td>' . $COURT['COURT_NAME'] . '</td>
-                                    <td>' . $BLOCK['BLOCK_DATE'] . '</td>
-                                    <td>' . $BLOCK['BLOCK_TIME'] . '</td>
-                                    <td>' . $BLOCK['REASON'] . '</td>
+                                    <td>' . h($COURT['COURT_NAME']) . '</td>
+                                    <td>' . h($BLOCK['BLOCK_DATE']) . '</td>
+                                    <td>' . h($BLOCK['BLOCK_TIME']) . '</td>
+                                    <td>' . h($BLOCK['REASON']) . '</td>
                                     <td>
                                         <form action="manager_unblock.php" method="POST">
                                             ' . $hidden . '
-                                            <input type="hidden" name="block" value="' . $BLOCK['BLOCK_ID'] . '">
+                                            <input type="hidden" name="block" value="' . h($BLOCK['BLOCK_ID']) . '">
                                             <button type="submit" class="btn btn-sm btn-outline-secondary">Unblock</button>
                                         </form>
                                     </td>

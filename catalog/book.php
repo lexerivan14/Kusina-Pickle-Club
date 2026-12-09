@@ -1,30 +1,9 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
 
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
-}
-
-//Get the login sent by the previous page
-$email    = $_POST['email'];
-$password = $_POST['password'];
-
-//Hidden fields that carry the player login to the next page
-$hidden = '<input type="hidden" name="email" value="' . $email . '">
-           <input type="hidden" name="password" value="' . $password . '">';
-
-//Check the email and password
-$sqlLogin = "SELECT * FROM PLAYERS WHERE EMAIL = '$email' AND PASSWORD = '$password'";
-$ansLogin = sqlsrv_query($conn, $sqlLogin);
-$player = sqlsrv_fetch_array($ansLogin);
+//The logged-in player comes from the session (set once at log in), never from the form
+$player = current_player();
 
 //If found, remember the player's ID
 $regnum = 0;
@@ -32,42 +11,38 @@ if ($player != null) {
     $regnum = $player['PLAYER_ID'];
 }
 
+//Hidden field that every form on this page sends back (blocks forms sent from other sites)
+$hidden = csrf_field();
+
 //Get the player's profile picture (the newest picture they uploaded)
-$profilephoto = "";
-$sqlPhoto = "SELECT FILEPATH FROM UPLOADS WHERE PLAYER_ID = '$regnum' ORDER BY UPLOAD_ID DESC";
-$ansPhoto = sqlsrv_query($conn, $sqlPhoto);
-$PHOTO = sqlsrv_fetch_array($ansPhoto);
-if ($PHOTO != null) {
-    //only use it if it is a picture (old uploads could be PDF files)
-    $phototype = pathinfo($PHOTO['FILEPATH'], PATHINFO_EXTENSION);
-    if (in_array(strtolower($phototype), array('jpeg', 'png', 'jpg', 'gif'))) {
-        $profilephoto = $PHOTO['FILEPATH'];
-    }
-}
+$profilephoto = profile_photo($regnum);
 
 //Today's date and the current hour from SQL Server
 $sqlToday = "SELECT CONVERT(VARCHAR(10), GETDATE(), 120) AS TODAY, DATEPART(HOUR, GETDATE()) AS NOWHOUR";
-$ansToday = sqlsrv_query($conn, $sqlToday);
+$sqlTodayParams = [];
+$ansToday = db_query($sqlToday, $sqlTodayParams);
 $TodayArray = sqlsrv_fetch_array($ansToday);
 $today   = $TodayArray['TODAY'];
 $nowhour = $TodayArray['NOWHOUR'];
 
 //Get Value inside Form
-$courtid  = $_POST['court'];
-$bookdate = $_POST['bookdate'];
-$booktime = $_POST['booktime'];
+$courtid  = post('court');
+$bookdate = post('bookdate');
+$booktime = post('booktime');
 
 //Check if someone already booked this court, date and time
 $sql2 = "SELECT COUNT(BOOKING_ID) AS taken FROM BOOKINGS
-         WHERE COURT_ID = '$courtid' AND BOOK_DATE = '$bookdate' AND BOOK_TIME = '$booktime' AND STATUS = 'Booked'";
-$ans2 = sqlsrv_query($conn, $sql2);
+         WHERE COURT_ID = ? AND BOOK_DATE = ? AND BOOK_TIME = ? AND STATUS = 'Booked'";
+$sql2Params = [$courtid, $bookdate, $booktime];
+$ans2 = db_query($sql2, $sql2Params);
 $TakenArray = sqlsrv_fetch_array($ans2);
 $taken = $TakenArray['taken'];
 
 //Check if the manager blocked this court, date and time
 $sql3 = "SELECT COUNT(BLOCK_ID) AS blocked FROM BLOCKED_HOURS
-         WHERE COURT_ID = '$courtid' AND BLOCK_DATE = '$bookdate' AND BLOCK_TIME = '$booktime'";
-$ans3 = sqlsrv_query($conn, $sql3);
+         WHERE COURT_ID = ? AND BLOCK_DATE = ? AND BLOCK_TIME = ?";
+$sql3Params = [$courtid, $bookdate, $booktime];
+$ans3 = db_query($sql3, $sql3Params);
 $BlockedArray = sqlsrv_fetch_array($ans3);
 $blocked = $BlockedArray['blocked'];
 
@@ -106,14 +81,15 @@ if ($bookdate == $today) {
 }
 
 //Does this court exist?
-$sqlCourt = "SELECT COUNT(COURT_ID) AS courtfound FROM COURTS WHERE COURT_ID = '$courtid'";
-$ansCourt = sqlsrv_query($conn, $sqlCourt);
+$sqlCourt = "SELECT COUNT(COURT_ID) AS courtfound FROM COURTS WHERE COURT_ID = ?";
+$sqlCourtParams = [$courtid];
+$ansCourt = db_query($sqlCourt, $sqlCourtParams);
 $CourtArray = sqlsrv_fetch_array($ansCourt);
 
 //Decide what happens
 $bookingid = 0;
 if ($player == null) {
-    $message = "Wrong email or password.";
+    $message = "You are logged out. Log in again to continue.";
     $color = "danger";
 } else if ($CourtArray['courtfound'] == 0) {
     $message = "That court does not exist.";
@@ -136,20 +112,22 @@ if ($player == null) {
 } else {
     //Insert Value to SQL
     $sql4 = "INSERT INTO BOOKINGS (COURT_ID, PLAYER_ID, BOOK_DATE, BOOK_TIME, STATUS, DATE_BOOKED)
-             VALUES ('$courtid', '$regnum', '$bookdate', '$booktime', 'Booked', GETDATE())";
-    $result = sqlsrv_query($conn, $sql4);
+             VALUES (?, ?, ?, ?, 'Booked', GETDATE())";
+    $sql4Params = [$courtid, $regnum, $bookdate, $booktime];
+    $result = db_query($sql4, $sql4Params);
 
     if ($result) {
         $message = "Court booked for $bookdate at $booktime.";
         $color = "success";
 
         //Get the new booking number for the receipt
-        $sql5 = "SELECT MAX(BOOKING_ID) AS BOOKING_ID FROM BOOKINGS WHERE PLAYER_ID = '$regnum'";
-        $ans5 = sqlsrv_query($conn, $sql5);
+        $sql5 = "SELECT MAX(BOOKING_ID) AS BOOKING_ID FROM BOOKINGS WHERE PLAYER_ID = ?";
+        $sql5Params = [$regnum];
+        $ans5 = db_query($sql5, $sql5Params);
         $NewArray = sqlsrv_fetch_array($ans5);
         $bookingid = $NewArray['BOOKING_ID'];
     } else {
-        die(print_r(sqlsrv_errors(), true));
+        fail();
     }
 }
 ?>
@@ -189,26 +167,26 @@ if ($player == null) {
                     </form>
                     <span class="nav-link d-flex align-items-center">
                         <?php if ($profilephoto != "") { ?>
-                            <img src="<?php echo $profilephoto; ?>" class="avatar avatar-sm" alt="Profile picture">
+                            <img src="<?php echo h($profilephoto); ?>" class="avatar avatar-sm" alt="Profile picture">
                         <?php } else { ?>
                             <span class="avatar avatar-sm avatar-empty"></span>
                         <?php } ?>
                     </span>
-                    <a class="nav-link" href="../index.php">Log out</a>
+                    <a class="nav-link" href="../account/logout.php">Log out</a>
                 </div>
             </div>
         </div>
     </nav>
 
     <div class="container py-5" style="max-width: 600px;">
-        <div class="alert alert-<?php echo $color; ?>"><?php echo $message; ?></div>
+        <div class="alert alert-<?php echo h($color); ?>"><?php echo h($message); ?></div>
 
         <div class="d-flex flex-wrap gap-2">
             <?php if ($bookingid > 0) { ?>
                 <form action="../player/receipt.php" method="POST">
                     <?php echo $hidden; ?>
                     <input type="hidden" name="type" value="court">
-                    <input type="hidden" name="id" value="<?php echo $bookingid; ?>">
+                    <input type="hidden" name="id" value="<?php echo h($bookingid); ?>">
                     <button type="submit" class="btn btn-primary">View receipt</button>
                 </form>
             <?php } ?>

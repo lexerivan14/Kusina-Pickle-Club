@@ -1,52 +1,38 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
 
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
+//Only the logged-in manager may use this page (set at log in). Stop before any database work.
+if (!is_manager()) {
+    http_response_code(403);
+    show_notice("Manager log in needed", "Log in with the manager account to use this page.");
 }
+$found = 1;
+
+//Hidden field that every form on this page sends back (blocks forms sent from other sites)
+$hidden = csrf_field();
 
 //get reg number from the search form
-//Get the manager login sent by the previous page (empty if the page was opened directly)
-$username = "";
-$password = "";
-if ($_POST) {
-    $username = $_POST['email'];
-    $password = $_POST['password'];
-}
-
-//Check the one manager account
-$found = 0;
-if ($username == "manager") {
-    if ($password == "manager123") {
-        $found = 1;
-    }
-}
 
 //Nothing to search until the Player list search box is used
 $regnum = "";
 $player = null;
 $upload = null;
 if ($_POST) {
-    $regnum = $_POST['regnum'];
+    $regnum = post('regnum');
 }
 
 if ($regnum != "") {
     //get the player record based on reg number
-    $sql = "SELECT * FROM PLAYERS WHERE PLAYER_ID = '$regnum'";
-    $result = sqlsrv_query($conn, $sql);
+    $sql = "SELECT * FROM PLAYERS WHERE PLAYER_ID = ?";
+    $sqlParams = [$regnum];
+    $result = db_query($sql, $sqlParams);
     $player = sqlsrv_fetch_array($result);
 
     //get the profile picture of the player
-    $sql2 = "SELECT FILEPATH FROM UPLOADS WHERE PLAYER_ID = '$regnum' ORDER BY UPLOAD_ID DESC";   //newest picture first
-    $result2 = sqlsrv_query($conn, $sql2);
+    $sql2 = "SELECT FILEPATH FROM UPLOADS WHERE PLAYER_ID = ? ORDER BY UPLOAD_ID DESC";
+    $sql2Params = [$regnum];   //newest picture first
+    $result2 = db_query($sql2, $sql2Params);
     $upload = sqlsrv_fetch_array($result2);
 }
 ?>
@@ -75,19 +61,17 @@ if ($regnum != "") {
                     <!-- Manager links: each button carries the login so the manager stays logged in -->
                     <li class="nav-item">
                         <form action="../manager/manager.php" method="POST">
-                            <input type="hidden" name="email" value="<?php echo $username; ?>">
-                            <input type="hidden" name="password" value="<?php echo $password; ?>">
+                            <?php echo csrf_field(); ?>
                             <button type="submit" class="nav-link">Home</button>
                         </form>
                     </li>
                     <li class="nav-item">
                         <form action="../manager/admin.php" method="POST">
-                            <input type="hidden" name="email" value="<?php echo $username; ?>">
-                            <input type="hidden" name="password" value="<?php echo $password; ?>">
+                            <?php echo csrf_field(); ?>
                             <button type="submit" class="nav-link">Player list</button>
                         </form>
                     </li>
-                    <li class="nav-item"><a class="nav-link" href="../index.php">Log out</a></li>
+                    <li class="nav-item"><a class="nav-link" href="../account/logout.php">Log out</a></li>
                 <?php } else { ?>
                     <li class="nav-item"><a class="nav-link" href="../index.php">Home</a></li>
                     <li class="nav-item"><a class="nav-link" href="../index.php#faq">FAQ</a></li>
@@ -108,51 +92,51 @@ if ($regnum != "") {
         <?php } else if ($regnum == "") { ?>
             <div class="alert alert-secondary">Search for a player from the Player list.</div>
         <?php } else if ($player == null) { ?>
-            <div class="alert alert-warning">No player found with ID <?php echo $regnum; ?>.</div>
+            <div class="alert alert-warning">No player found with ID <?php echo h($regnum); ?>.</div>
         <?php } else { ?>
             <div class="card">
                 <div class="card-body row g-3">
                     <div class="col-md-6">
                         <label class="form-label">Player ID</label>
-                        <input type="text" class="form-control" value="<?php echo $player['PLAYER_ID']; ?>" readonly>
+                        <input type="text" class="form-control" value="<?php echo h($player['PLAYER_ID']); ?>" readonly>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Username</label>
-                        <input type="text" class="form-control" value="<?php echo $player['USERNAME']; ?>" readonly>
+                        <input type="text" class="form-control" value="<?php echo h($player['USERNAME']); ?>" readonly>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">First Name</label>
-                        <input type="text" class="form-control" value="<?php echo $player['FIRST_NAME']; ?>" readonly>
+                        <input type="text" class="form-control" value="<?php echo h($player['FIRST_NAME']); ?>" readonly>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Last Name</label>
-                        <input type="text" class="form-control" value="<?php echo $player['LAST_NAME']; ?>" readonly>
+                        <input type="text" class="form-control" value="<?php echo h($player['LAST_NAME']); ?>" readonly>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Mobile Number</label>
-                        <input type="text" class="form-control" value="<?php echo $player['MOBILE']; ?>" readonly>
+                        <input type="text" class="form-control" value="<?php echo h($player['MOBILE']); ?>" readonly>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Skill Level</label>
-                        <input type="text" class="form-control" value="<?php echo $player['SKILL_LEVEL']; ?>" readonly>
+                        <input type="text" class="form-control" value="<?php echo h($player['SKILL_LEVEL']); ?>" readonly>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Country/Region</label>
-                        <input type="text" class="form-control" value="<?php echo $player['COUNTRY']; ?>" readonly>
+                        <input type="text" class="form-control" value="<?php echo h($player['COUNTRY']); ?>" readonly>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">City</label>
-                        <input type="text" class="form-control" value="<?php echo $player['CITY']; ?>" readonly>
+                        <input type="text" class="form-control" value="<?php echo h($player['CITY']); ?>" readonly>
                     </div>
                     <div class="col-12">
                         <label class="form-label">Short Bio</label>
-                        <textarea class="form-control" rows="3" readonly><?php echo $player['SHORT_BIO']; ?></textarea>
+                        <textarea class="form-control" rows="3" readonly><?php echo h($player['SHORT_BIO']); ?></textarea>
                     </div>
                     <div class="col-12">
                         <?php if ($upload == null) { ?>
                             <span class="text-muted">No profile picture</span>
                         <?php } else { ?>
-                            <img src="<?php echo $upload['FILEPATH']; ?>" class="avatar avatar-lg" alt="Profile picture">
+                            <img src="<?php echo h($upload['FILEPATH']); ?>" class="avatar avatar-lg" alt="Profile picture">
                         <?php } ?>
                     </div>
                 </div>
@@ -160,8 +144,7 @@ if ($regnum != "") {
         <?php } ?>
 
         <form action="../manager/admin.php" method="POST">
-            <input type="hidden" name="email" value="<?php echo $username; ?>">
-            <input type="hidden" name="password" value="<?php echo $password; ?>">
+            <?php echo csrf_field(); ?>
             <button type="submit" class="btn btn-primary mt-3">Search again</button>
         </form>
     </div>

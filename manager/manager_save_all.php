@@ -1,29 +1,18 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
 
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
+//Only the logged-in manager may use this page (set at log in). Stop before any database work.
+if (!is_manager()) {
+    http_response_code(403);
+    show_notice("Manager log in needed", "Log in with the manager account to use this page.");
 }
+$found = 1;
 
-//Get Value inside Form
-$username = $_POST['email'];
-$password = $_POST['password'];
+//Hidden field that every form on this page sends back (blocks forms sent from other sites)
+$hidden = csrf_field();
 
-//The one manager account: only these exact credentials are allowed (written here, not in the database)
-$found = 0;
-if ($username == "manager") {
-    if ($password == "manager123") {
-        $found = 1;
-    }
-}
+
 
 //Valid times: every 30 minutes from 6:00 AM to 10:00 PM (the facility hours)
 $timeslots = array('6:00 AM', '6:30 AM', '7:00 AM', '7:30 AM', '8:00 AM', '8:30 AM', '9:00 AM', '9:30 AM',
@@ -39,17 +28,18 @@ $maxoptions = array('4', '8', '12', '16', '20', '24');
 $problems = "";
 
 $sqlPlays = "SELECT * FROM OPEN_PLAYS";
-$ansPlays = sqlsrv_query($conn, $sqlPlays);
+$sqlPlaysParams = [];
+$ansPlays = db_query($sqlPlays, $sqlPlaysParams);
 while ($PLAY = sqlsrv_fetch_array($ansPlays)) {
     $id = $PLAY['OPEN_PLAY_ID'];
 
     //each field name ends with the open play number, for example title_3
-    $title      = $_POST['title_' . $id];
-    $playdate   = $_POST['playdate_' . $id];
-    $starttime  = $_POST['starttime_' . $id];
-    $endtime    = $_POST['endtime_' . $id];
-    $maxplayers = $_POST['maxplayers_' . $id];
-    $fee        = $_POST['fee_' . $id];
+    $title      = post('title_' . $id);
+    $playdate   = post('playdate_' . $id);
+    $starttime  = post('starttime_' . $id);
+    $endtime    = post('endtime_' . $id);
+    $maxplayers = post('maxplayers_' . $id);
+    $fee        = post('fee_' . $id);
 
     //find where the start and end times are in the list
     $startpos = -1;
@@ -66,8 +56,9 @@ while ($PLAY = sqlsrv_fetch_array($ansPlays)) {
     }
 
     //how many slots players already reserved
-    $sqlTaken = "SELECT SUM(SLOTS) AS taken FROM OPEN_PLAY_PLAYERS WHERE OPEN_PLAY_ID = '$id' AND STATUS = 'Joined'";
-    $ansTaken = sqlsrv_query($conn, $sqlTaken);
+    $sqlTaken = "SELECT SUM(SLOTS) AS taken FROM OPEN_PLAY_PLAYERS WHERE OPEN_PLAY_ID = ? AND STATUS = 'Joined'";
+    $sqlTakenParams = [$id];
+    $ansTaken = db_query($sqlTaken, $sqlTakenParams);
     $TakenArray = sqlsrv_fetch_array($ansTaken);
     $taken = $TakenArray['taken'];
     if ($taken == null) {
@@ -100,13 +91,14 @@ while ($PLAY = sqlsrv_fetch_array($ansPlays)) {
 }
 
 $sqlCourts = "SELECT * FROM COURTS";
-$ansCourts = sqlsrv_query($conn, $sqlCourts);
+$sqlCourtsParams = [];
+$ansCourts = db_query($sqlCourts, $sqlCourtsParams);
 while ($COURT = sqlsrv_fetch_array($ansCourts)) {
     $id = $COURT['COURT_ID'];
 
-    $courtname = $_POST['courtname_' . $id];
-    $location  = $_POST['location_' . $id];
-    $price     = $_POST['price_' . $id];
+    $courtname = post('courtname_' . $id);
+    $location  = post('location_' . $id);
+    $price     = post('price_' . $id);
 
     if ($courtname == "") {
         $problems = $problems . "<li>Court No. $id: the court name is empty.</li>";
@@ -129,48 +121,50 @@ if ($found == 0) {
 } else if ($problems != "") {
     $message = "Nothing was saved. Please fix these first:";
     $color = "warning";
-    $problems = '<ul class="mb-0 mt-2">' . $problems . '</ul>';
+    $problems = '<ul class="mb-0 mt-2">' . h($problems) . '</ul>';
 } else {
     $savedplays  = 0;
     $savedcourts = 0;
 
     //Update every open play
-    $ansPlays = sqlsrv_query($conn, $sqlPlays);
+    $ansPlays = db_query($sqlPlays, $sqlPlaysParams);
     while ($PLAY = sqlsrv_fetch_array($ansPlays)) {
         $id = $PLAY['OPEN_PLAY_ID'];
-        $title      = $_POST['title_' . $id];
-        $venue      = $_POST['venue_' . $id];
-        $playdate   = $_POST['playdate_' . $id];
-        $skill      = $_POST['skill_' . $id];
-        $starttime  = $_POST['starttime_' . $id];
-        $endtime    = $_POST['endtime_' . $id];
-        $maxplayers = $_POST['maxplayers_' . $id];
-        $fee        = $_POST['fee_' . $id];
+        $title      = post('title_' . $id);
+        $venue      = post('venue_' . $id);
+        $playdate   = post('playdate_' . $id);
+        $skill      = post('skill_' . $id);
+        $starttime  = post('starttime_' . $id);
+        $endtime    = post('endtime_' . $id);
+        $maxplayers = post('maxplayers_' . $id);
+        $fee        = post('fee_' . $id);
 
-        $sqlUpdate = "UPDATE OPEN_PLAYS SET COURT_ID = '$venue', TITLE = '$title', PLAY_DATE = '$playdate',
-                      START_TIME = '$starttime', END_TIME = '$endtime', SKILL_LEVEL = '$skill',
-                      MAX_PLAYERS = '$maxplayers', FEE = '$fee'
-                      WHERE OPEN_PLAY_ID = '$id'";
-        $result = sqlsrv_query($conn, $sqlUpdate);
+        $sqlUpdate = "UPDATE OPEN_PLAYS SET COURT_ID = ?, TITLE = ?, PLAY_DATE = ?,
+                      START_TIME = ?, END_TIME = ?, SKILL_LEVEL = ?,
+                      MAX_PLAYERS = ?, FEE = ?
+                      WHERE OPEN_PLAY_ID = ?";
+        $sqlUpdateParams = [$venue, $title, $playdate, $starttime, $endtime, $skill, $maxplayers, $fee, $id];
+        $result = db_query($sqlUpdate, $sqlUpdateParams);
         if ($result == false) {
-            die(print_r(sqlsrv_errors(), true));
+            fail();
         }
         $savedplays = $savedplays + 1;
     }
 
     //Update every court
-    $ansCourts = sqlsrv_query($conn, $sqlCourts);
+    $ansCourts = db_query($sqlCourts, $sqlCourtsParams);
     while ($COURT = sqlsrv_fetch_array($ansCourts)) {
         $id = $COURT['COURT_ID'];
-        $courtname = $_POST['courtname_' . $id];
-        $location  = $_POST['location_' . $id];
-        $price     = $_POST['price_' . $id];
+        $courtname = post('courtname_' . $id);
+        $location  = post('location_' . $id);
+        $price     = post('price_' . $id);
 
-        $sqlUpdate = "UPDATE COURTS SET COURT_NAME = '$courtname', LOCATION = '$location', PRICE_PER_HOUR = '$price'
-                      WHERE COURT_ID = '$id'";
-        $result = sqlsrv_query($conn, $sqlUpdate);
+        $sqlUpdate = "UPDATE COURTS SET COURT_NAME = ?, LOCATION = ?, PRICE_PER_HOUR = ?
+                      WHERE COURT_ID = ?";
+        $sqlUpdateParams = [$courtname, $location, $price, $id];
+        $result = db_query($sqlUpdate, $sqlUpdateParams);
         if ($result == false) {
-            die(print_r(sqlsrv_errors(), true));
+            fail();
         }
         $savedcourts = $savedcourts + 1;
     }
@@ -205,19 +199,17 @@ if ($found == 0) {
                     <!-- Manager links: each button carries the login so the manager stays logged in -->
                     <li class="nav-item">
                         <form action="../manager/manager.php" method="POST">
-                            <input type="hidden" name="email" value="<?php echo $username; ?>">
-                            <input type="hidden" name="password" value="<?php echo $password; ?>">
+                            <?php echo csrf_field(); ?>
                             <button type="submit" class="nav-link">Home</button>
                         </form>
                     </li>
                     <li class="nav-item">
                         <form action="../manager/admin.php" method="POST">
-                            <input type="hidden" name="email" value="<?php echo $username; ?>">
-                            <input type="hidden" name="password" value="<?php echo $password; ?>">
+                            <?php echo csrf_field(); ?>
                             <button type="submit" class="nav-link">Player list</button>
                         </form>
                     </li>
-                    <li class="nav-item"><a class="nav-link" href="../index.php">Log out</a></li>
+                    <li class="nav-item"><a class="nav-link" href="../account/logout.php">Log out</a></li>
                 <?php } else { ?>
                     <li class="nav-item"><a class="nav-link" href="../index.php">Home</a></li>
                     <li class="nav-item"><a class="nav-link" href="../index.php#faq">FAQ</a></li>
@@ -230,12 +222,11 @@ if ($found == 0) {
     </nav>
 
     <div class="container py-5" style="max-width: 600px;">
-        <div class="alert alert-<?php echo $color; ?>"><?php echo $message; ?><?php echo $problems; ?></div>
+        <div class="alert alert-<?php echo h($color); ?>"><?php echo h($message); ?><?php echo h($problems); ?></div>
 
         <!-- Go back to the dashboard while staying logged in -->
         <form action="manager.php" method="POST">
-            <input type="hidden" name="email" value="<?php echo $username; ?>">
-            <input type="hidden" name="password" value="<?php echo $password; ?>">
+            <?php echo csrf_field(); ?>
             <button type="submit" class="btn btn-primary">Back to Manager Dashboard</button>
         </form>
     </div>

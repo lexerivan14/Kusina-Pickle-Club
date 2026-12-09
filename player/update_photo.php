@@ -1,30 +1,9 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
 
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
-}
-
-//Get the login sent by the previous page
-$email    = $_POST['email'];
-$password = $_POST['password'];
-
-//Hidden fields that carry the player login to the next page
-$hidden = '<input type="hidden" name="email" value="' . $email . '">
-           <input type="hidden" name="password" value="' . $password . '">';
-
-//Check the email and password
-$sqlLogin = "SELECT * FROM PLAYERS WHERE EMAIL = '$email' AND PASSWORD = '$password'";
-$ansLogin = sqlsrv_query($conn, $sqlLogin);
-$player = sqlsrv_fetch_array($ansLogin);
+//The logged-in player comes from the session (set once at log in), never from the form
+$player = current_player();
 
 //If found, remember the player's ID
 $regnum = 0;
@@ -32,22 +11,16 @@ if ($player != null) {
     $regnum = $player['PLAYER_ID'];
 }
 
+//Hidden field that every form on this page sends back (blocks forms sent from other sites)
+$hidden = csrf_field();
+
 //Get the player's profile picture (the newest picture they uploaded)
-$profilephoto = "";
-$sqlPhoto = "SELECT FILEPATH FROM UPLOADS WHERE PLAYER_ID = '$regnum' ORDER BY UPLOAD_ID DESC";
-$ansPhoto = sqlsrv_query($conn, $sqlPhoto);
-$PHOTO = sqlsrv_fetch_array($ansPhoto);
-if ($PHOTO != null) {
-    //only use it if it is a picture (old uploads could be PDF files)
-    $phototype = pathinfo($PHOTO['FILEPATH'], PATHINFO_EXTENSION);
-    if (in_array(strtolower($phototype), array('jpeg', 'png', 'jpg', 'gif'))) {
-        $profilephoto = $PHOTO['FILEPATH'];
-    }
-}
+$profilephoto = profile_photo($regnum);
 
 //Today's date and the current hour from SQL Server
 $sqlToday = "SELECT CONVERT(VARCHAR(10), GETDATE(), 120) AS TODAY, DATEPART(HOUR, GETDATE()) AS NOWHOUR";
-$ansToday = sqlsrv_query($conn, $sqlToday);
+$sqlTodayParams = [];
+$ansToday = db_query($sqlToday, $sqlTodayParams);
 $TodayArray = sqlsrv_fetch_array($ansToday);
 $today   = $TodayArray['TODAY'];
 $nowhour = $TodayArray['NOWHOUR'];
@@ -55,44 +28,40 @@ $nowhour = $TodayArray['NOWHOUR'];
 //Destination Upload
 $destination = "../Uploads/";
 
-//get the file details (example: 1005_me.jpg, so every player's photo is separate)
-$filename = $regnum . "_" . basename($_FILES['picture']['name']);
-
-//Target Destination/Path
-$targetfilepath = $destination . $filename;
-
-//Allowed File (pictures only)
-$allowfile = array('jpeg', 'png', 'jpg', 'gif');
-
-//Check the file extension of the file
-$filetype = pathinfo($targetfilepath, PATHINFO_EXTENSION);
+//Check the picture: it must really be a JPG, PNG or GIF of at most 5 MB
+$pictureproblem = check_image_upload('picture');
 
 //Decide what happens
 if ($player == null) {
-    $message = "Wrong email or password.";
+    $message = "You are logged out. Log in again to change your picture.";
     $color = "danger";
-} else if (in_array(strtolower($filetype), $allowfile)) {
-    $finalfolder = move_uploaded_file($_FILES['picture']['tmp_name'], $targetfilepath);
+} else if ($pictureproblem == "") {
+    //Save it under a new random name (example: 1005_3f9c2a1b7d4e6f80.jpg), never the name it was sent with
+    $saved = save_image_upload('picture', $destination, $regnum . "_");
+    $finalfolder = $saved['ok'];
 
     //Record to the Database (the newest upload becomes the profile picture)
     if ($finalfolder) {
+        $filename       = $saved['filename'];
+        $targetfilepath = $saved['path'];
         $sql = "INSERT INTO UPLOADS (FILENAME, FILEPATH, DATE_UPLOADED, PLAYER_ID)
-                VALUES ('$filename', '$targetfilepath', GETDATE(), '$regnum')";
-        $result = sqlsrv_query($conn, $sql);
+                VALUES (?, ?, GETDATE(), ?)";
+        $sqlParams = [$filename, $targetfilepath, $regnum];
+        $result = db_query($sql, $sqlParams);
 
         if ($result) {
             $message = "Your profile picture was updated.";
             $color = "success";
             $profilephoto = $targetfilepath;   //show the new picture in the navbar right away
         } else {
-            die(print_r(sqlsrv_errors(), true));
+            fail();
         }
     } else {
         $message = "The picture could not be saved. Please try again.";
         $color = "danger";
     }
 } else {
-    $message = "Only JPG, PNG or GIF pictures are allowed.";
+    $message = $pictureproblem;
     $color = "warning";
 }
 ?>
@@ -132,19 +101,19 @@ if ($player == null) {
                     </form>
                     <span class="nav-link d-flex align-items-center">
                         <?php if ($profilephoto != "") { ?>
-                            <img src="<?php echo $profilephoto; ?>" class="avatar avatar-sm" alt="Profile picture">
+                            <img src="<?php echo h($profilephoto); ?>" class="avatar avatar-sm" alt="Profile picture">
                         <?php } else { ?>
                             <span class="avatar avatar-sm avatar-empty"></span>
                         <?php } ?>
                     </span>
-                    <a class="nav-link" href="../index.php">Log out</a>
+                    <a class="nav-link" href="../account/logout.php">Log out</a>
                 </div>
             </div>
         </div>
     </nav>
 
     <div class="container py-5" style="max-width: 600px;">
-        <div class="alert alert-<?php echo $color; ?>"><?php echo $message; ?></div>
+        <div class="alert alert-<?php echo h($color); ?>"><?php echo h($message); ?></div>
         <div class="d-flex flex-wrap gap-2">
             <form action="dashboard.php" method="POST">
                 <?php echo $hidden; ?>

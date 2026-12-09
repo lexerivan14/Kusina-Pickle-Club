@@ -1,30 +1,9 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
 
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
-}
-
-//Get the login sent by the previous page
-$email    = $_POST['email'];
-$password = $_POST['password'];
-
-//Hidden fields that carry the player login to the next page
-$hidden = '<input type="hidden" name="email" value="' . $email . '">
-           <input type="hidden" name="password" value="' . $password . '">';
-
-//Check the email and password
-$sqlLogin = "SELECT * FROM PLAYERS WHERE EMAIL = '$email' AND PASSWORD = '$password'";
-$ansLogin = sqlsrv_query($conn, $sqlLogin);
-$player = sqlsrv_fetch_array($ansLogin);
+//The logged-in player comes from the session (set once at log in), never from the form
+$player = current_player();
 
 //If found, remember the player's ID
 $regnum = 0;
@@ -32,34 +11,29 @@ if ($player != null) {
     $regnum = $player['PLAYER_ID'];
 }
 
+//Hidden field that every form on this page sends back (blocks forms sent from other sites)
+$hidden = csrf_field();
+
 //Get the player's profile picture (the newest picture they uploaded)
-$profilephoto = "";
-$sqlPhoto = "SELECT FILEPATH FROM UPLOADS WHERE PLAYER_ID = '$regnum' ORDER BY UPLOAD_ID DESC";
-$ansPhoto = sqlsrv_query($conn, $sqlPhoto);
-$PHOTO = sqlsrv_fetch_array($ansPhoto);
-if ($PHOTO != null) {
-    //only use it if it is a picture (old uploads could be PDF files)
-    $phototype = pathinfo($PHOTO['FILEPATH'], PATHINFO_EXTENSION);
-    if (in_array(strtolower($phototype), array('jpeg', 'png', 'jpg', 'gif'))) {
-        $profilephoto = $PHOTO['FILEPATH'];
-    }
-}
+$profilephoto = profile_photo($regnum);
 
 //Today's date and the current hour from SQL Server
 $sqlToday = "SELECT CONVERT(VARCHAR(10), GETDATE(), 120) AS TODAY, DATEPART(HOUR, GETDATE()) AS NOWHOUR";
-$ansToday = sqlsrv_query($conn, $sqlToday);
+$sqlTodayParams = [];
+$ansToday = db_query($sqlToday, $sqlTodayParams);
 $TodayArray = sqlsrv_fetch_array($ansToday);
 $today   = $TodayArray['TODAY'];
 $nowhour = $TodayArray['NOWHOUR'];
 
 //Get the hour the player picked
-$courtid  = $_POST['court'];
-$bookdate = $_POST['bookdate'];
-$booktime = $_POST['booktime'];
+$courtid  = post('court');
+$bookdate = post('bookdate');
+$booktime = post('booktime');
 
 //Get the court details
-$sql = "SELECT * FROM COURTS WHERE COURT_ID = '$courtid'";
-$result = sqlsrv_query($conn, $sql);
+$sql = "SELECT * FROM COURTS WHERE COURT_ID = ?";
+$sqlParams = [$courtid];
+$result = db_query($sql, $sqlParams);
 $COURT = sqlsrv_fetch_array($result);
 ?>
 <!DOCTYPE html>
@@ -132,12 +106,12 @@ $COURT = sqlsrv_fetch_array($result);
                     </form>
                     <span class="nav-link d-flex align-items-center">
                         <?php if ($profilephoto != "") { ?>
-                            <img src="<?php echo $profilephoto; ?>" class="avatar avatar-sm" alt="Profile picture">
+                            <img src="<?php echo h($profilephoto); ?>" class="avatar avatar-sm" alt="Profile picture">
                         <?php } else { ?>
                             <span class="avatar avatar-sm avatar-empty"></span>
                         <?php } ?>
                     </span>
-                    <a class="nav-link" href="../index.php">Log out</a>
+                    <a class="nav-link" href="../account/logout.php">Log out</a>
                 </div>
             </div>
         </div>
@@ -149,11 +123,11 @@ $COURT = sqlsrv_fetch_array($result);
         <div class="card mb-4">
             <div class="card-body">
                 <table class="table table-borderless mb-0">
-                    <tr><td class="text-muted">Court</td><td class="fw-bold text-end"><?php echo $COURT['COURT_NAME']; ?></td></tr>
-                    <tr><td class="text-muted">Location</td><td class="text-end"><?php echo $COURT['LOCATION']; ?></td></tr>
-                    <tr><td class="text-muted">Date</td><td class="text-end"><?php echo $bookdate; ?></td></tr>
-                    <tr><td class="text-muted">Time</td><td class="text-end"><?php echo $booktime; ?></td></tr>
-                    <tr class="border-top"><td class="fw-bold">Total</td><td class="fw-bold text-end">P<?php echo $COURT['PRICE_PER_HOUR']; ?></td></tr>
+                    <tr><td class="text-muted">Court</td><td class="fw-bold text-end"><?php echo h($COURT['COURT_NAME']); ?></td></tr>
+                    <tr><td class="text-muted">Location</td><td class="text-end"><?php echo h($COURT['LOCATION']); ?></td></tr>
+                    <tr><td class="text-muted">Date</td><td class="text-end"><?php echo h($bookdate); ?></td></tr>
+                    <tr><td class="text-muted">Time</td><td class="text-end"><?php echo h($booktime); ?></td></tr>
+                    <tr class="border-top"><td class="fw-bold">Total</td><td class="fw-bold text-end">P<?php echo h($COURT['PRICE_PER_HOUR']); ?></td></tr>
                 </table>
             </div>
         </div>
@@ -162,9 +136,9 @@ $COURT = sqlsrv_fetch_array($result);
             <!-- Confirm: save the booking -->
             <form action="book.php" method="POST" class="flex-fill">
                 <?php echo $hidden; ?>
-                <input type="hidden" name="court" value="<?php echo $courtid; ?>">
-                <input type="hidden" name="bookdate" value="<?php echo $bookdate; ?>">
-                <input type="hidden" name="booktime" value="<?php echo $booktime; ?>">
+                <input type="hidden" name="court" value="<?php echo h($courtid); ?>">
+                <input type="hidden" name="bookdate" value="<?php echo h($bookdate); ?>">
+                <input type="hidden" name="booktime" value="<?php echo h($booktime); ?>">
                 <button type="submit" class="btn btn-primary w-100">Confirm booking</button>
             </form>
 
@@ -175,7 +149,7 @@ $COURT = sqlsrv_fetch_array($result);
                 <input type="hidden" name="venue" value="">
                 <input type="hidden" name="keyword" value="">
                 <input type="hidden" name="location" value="">
-                <input type="hidden" name="bookdate" value="<?php echo $bookdate; ?>">
+                <input type="hidden" name="bookdate" value="<?php echo h($bookdate); ?>">
                 <button type="submit" class="btn btn-outline-primary w-100">Pick another time</button>
             </form>
         </div>

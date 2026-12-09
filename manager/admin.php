@@ -1,43 +1,29 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
 
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
+//Only the logged-in manager may use this page (set at log in). Stop before any database work.
+if (!is_manager()) {
+    http_response_code(403);
+    show_notice("Manager log in needed", "Log in with the manager account to use this page.");
 }
+$found = 1;
 
-//Get the manager login sent by the previous page (empty if the page was opened directly)
-$username = "";
-$password = "";
-if ($_POST) {
-    $username = $_POST['email'];
-    $password = $_POST['password'];
-}
+//Hidden field that every form on this page sends back (blocks forms sent from other sites)
+$hidden = csrf_field();
 
-//Check the one manager account
-$found = 0;
-if ($username == "manager") {
-    if ($password == "manager123") {
-        $found = 1;
-    }
-}
 
 //Count all registered players
 $sql1 = "SELECT COUNT(PLAYER_ID) AS playercount FROM PLAYERS";
-$result = sqlsrv_query($conn, $sql1);
+$sql1Params = [];
+$result = db_query($sql1, $sql1Params);
 $Arrayresult = sqlsrv_fetch_array($result);
 $PlayerCount = $Arrayresult['playercount'];
 
 //Get all players
 $sql2 = "SELECT * FROM PLAYERS";
-$result = sqlsrv_query($conn, $sql2);
+$sql2Params = [];
+$result = db_query($sql2, $sql2Params);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -64,19 +50,17 @@ $result = sqlsrv_query($conn, $sql2);
                     <!-- Manager links: each button carries the login so the manager stays logged in -->
                     <li class="nav-item">
                         <form action="../manager/manager.php" method="POST">
-                            <input type="hidden" name="email" value="<?php echo $username; ?>">
-                            <input type="hidden" name="password" value="<?php echo $password; ?>">
+                            <?php echo csrf_field(); ?>
                             <button type="submit" class="nav-link">Home</button>
                         </form>
                     </li>
                     <li class="nav-item">
                         <form action="../manager/admin.php" method="POST">
-                            <input type="hidden" name="email" value="<?php echo $username; ?>">
-                            <input type="hidden" name="password" value="<?php echo $password; ?>">
+                            <?php echo csrf_field(); ?>
                             <button type="submit" class="nav-link">Player list</button>
                         </form>
                     </li>
-                    <li class="nav-item"><a class="nav-link" href="../index.php">Log out</a></li>
+                    <li class="nav-item"><a class="nav-link" href="../account/logout.php">Log out</a></li>
                 <?php } else { ?>
                     <li class="nav-item"><a class="nav-link" href="../index.php">Home</a></li>
                     <li class="nav-item"><a class="nav-link" href="../index.php#faq">FAQ</a></li>
@@ -100,8 +84,7 @@ $result = sqlsrv_query($conn, $sql2);
             <div class="card-body">
                 <h2 class="card-title h4">Search Record</h2>
                 <form action="../account/search.php" method="POST" class="input-group">
-                    <input type="hidden" name="email" value="<?php echo $username; ?>">
-                    <input type="hidden" name="password" value="<?php echo $password; ?>">
+                    <?php echo csrf_field(); ?>
                     <input type="number" name="regnum" class="form-control" placeholder="Input player ID here" required>
                     <button type="submit" class="btn btn-primary">Search User</button>
                 </form>
@@ -109,7 +92,7 @@ $result = sqlsrv_query($conn, $sql2);
         </div>
 
         <h1>Player List</h1>
-        <h4>Total Number of Records: <?php echo $PlayerCount; ?></h4>
+        <h4>Total Number of Records: <?php echo h($PlayerCount); ?></h4>
 
         <div class="table-responsive">
             <table class="table table-striped table-hover bg-white">
@@ -131,11 +114,11 @@ $result = sqlsrv_query($conn, $sql2);
                         $playerskill = $RECORD['SKILL_LEVEL'];
 
                         echo '<tr>
-                            <td>' . $playerid . '</td>
-                            <td>' . $username . '</td>
-                            <td>' . $playername . '</td>
-                            <td>' . $playercity . '</td>
-                            <td>' . $playerskill . '</td>
+                            <td>' . h($playerid) . '</td>
+                            <td>' . h($username) . '</td>
+                            <td>' . h($playername) . '</td>
+                            <td>' . h($playercity) . '</td>
+                            <td>' . h($playerskill) . '</td>
                             </tr>';
                     }
                 ?>

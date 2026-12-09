@@ -1,55 +1,51 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
-
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
-}
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
 
 //Get Value inside Form
-$email     = $_POST['email'];
-$password  = $_POST['password'];
-$username  = $_POST['username'];
-$firstname = $_POST['firstname'];
-$lastname  = $_POST['lastname'];
-$mobile    = $_POST['mobile'];
-$birthdate = $_POST['birthdate'];
-$country   = $_POST['country'];
-$city      = $_POST['city'];
-$shortbio  = $_POST['shortbio'];
-$skill     = $_POST['skill'];
+$email     = post('email');
+$password  = post('password');
+$username  = post('username');
+$firstname = post('firstname');
+$lastname  = post('lastname');
+$mobile    = post('mobile');
+$birthdate = post('birthdate');
+$country   = post('country');
+$city      = post('city');
+$shortbio  = post('shortbio');
+$skill     = post('skill');
 
 //Check if the email is already used by another account
-$sqlEmail = "SELECT COUNT(PLAYER_ID) AS used FROM PLAYERS WHERE EMAIL = '$email'";
-$ansEmail = sqlsrv_query($conn, $sqlEmail);
+$sqlEmail = "SELECT COUNT(PLAYER_ID) AS used FROM PLAYERS WHERE EMAIL = ?";
+$sqlEmailParams = [$email];
+$ansEmail = db_query($sqlEmail, $sqlEmailParams);
 $EmailArray = sqlsrv_fetch_array($ansEmail);
 $emailused = $EmailArray['used'];
 
 //Check if the username is already used by another account
-$sqlUser = "SELECT COUNT(PLAYER_ID) AS used FROM PLAYERS WHERE USERNAME = '$username'";
-$ansUser = sqlsrv_query($conn, $sqlUser);
+$sqlUser = "SELECT COUNT(PLAYER_ID) AS used FROM PLAYERS WHERE USERNAME = ?";
+$sqlUserParams = [$username];
+$ansUser = db_query($sqlUser, $sqlUserParams);
 $UserArray = sqlsrv_fetch_array($ansUser);
 $userused = $UserArray['used'];
 
-//Check the picture type before saving anything
-$allowfile = array('jpeg', 'png', 'jpg', 'gif');
-$filetype = pathinfo($_FILES['picture']['name'], PATHINFO_EXTENSION);
+//Check the picture before saving anything: it must really be a JPG, PNG or GIF of at most 5 MB
+$pictureproblem = check_image_upload('picture');
 
 //Decide if the registration can continue
 $message = "";
-if ($emailused > 0) {
+if ($email == "" || $username == "") {
+    $message = "Fill in your email and username.";
+} else if ($email == $MANAGER_USERNAME || $username == $MANAGER_USERNAME) {
+    $message = "That email or username is reserved. Please choose another.";
+} else if (strlen($password) < 8) {
+    $message = "Your password must be at least 8 characters long.";
+} else if ($emailused > 0) {
     $message = "The email $email is already in use. Please use another email, or log in instead.";
 } else if ($userused > 0) {
     $message = "The username $username is already taken. Please choose another username.";
-} else if (in_array(strtolower($filetype), $allowfile) == false) {
-    $message = "Only JPG, PNG or GIF pictures are allowed for your profile picture.";
+} else if ($pictureproblem != "") {
+    $message = $pictureproblem;
 }
 
 //Everything is fine: save the player and the picture
@@ -58,42 +54,44 @@ if ($message == "") {
     //Insert Value to SQL
     $sql = "INSERT INTO PLAYERS (EMAIL, PASSWORD, USERNAME, FIRST_NAME, LAST_NAME, MOBILE,
             BIRTH_DATE, COUNTRY, CITY, SHORT_BIO, SKILL_LEVEL)
-            VALUES ('$email', '$password', '$username', '$firstname', '$lastname', '$mobile',
-            '$birthdate', '$country', '$city', '$shortbio', '$skill')";
-    $result = sqlsrv_query($conn, $sql);
+            VALUES (?, ?, ?, ?, ?, ?,
+            ?, ?, ?, ?, ?)";
+    //The password is saved only as a hash, never as the password itself
+    $sqlParams = [$email, password_hash($password, PASSWORD_DEFAULT), $username, $firstname, $lastname, $mobile, $birthdate, $country, $city, $shortbio, $skill];
+    $result = db_query($sql, $sqlParams);
 
     if ($result == false) {
-        die(print_r(sqlsrv_errors(), true));
+        fail();
     }
 
     //Get the new player's ID (only used inside, to name the picture file)
     $sql2 = "SELECT MAX(PLAYER_ID) AS PLAYER_ID FROM PLAYERS";
-    $result2 = sqlsrv_query($conn, $sql2);
+    $sql2Params = [];
+    $result2 = db_query($sql2, $sql2Params);
     $playerarray = sqlsrv_fetch_array($result2);
     $playerid = $playerarray['PLAYER_ID'];
 
     //Destination Upload
     $destination = "../Uploads/";
 
-    //get the file details (example: 1005_me.jpg, so every player's photo is separate)
-    $filename = $playerid . "_" . basename($_FILES['picture']['name']);
-
-    //Target Destination/Path
-    $targetfilepath = $destination . $filename;
-
-    //Move the picture into the Uploads folder
-    $finalfolder = move_uploaded_file($_FILES['picture']['tmp_name'], $targetfilepath);
+    //Save the picture under a new random name (example: 1005_3f9c2a1b7d4e6f80.jpg), never the name it was sent with
+    $saved = save_image_upload('picture', $destination, $playerid . "_");
+    $finalfolder = $saved['ok'];
 
     //Record to the Database
     if ($finalfolder) {
+        $filename       = $saved['filename'];
+        $targetfilepath = $saved['path'];
         $sql3 = "INSERT INTO UPLOADS (FILENAME, FILEPATH, DATE_UPLOADED, PLAYER_ID)
-                 VALUES ('$filename', '$targetfilepath', GETDATE(), '$playerid')";
-        $result3 = sqlsrv_query($conn, $sql3);
+                 VALUES (?, ?, GETDATE(), ?)";
+        $sql3Params = [$filename, $targetfilepath, $playerid];
+        $result3 = db_query($sql3, $sql3Params);
 
         if ($result3) {
             header("Location: success.php");
+            exit;
         } else {
-            echo "Failed!";
+            fail();
         }
     }
 }
@@ -130,7 +128,7 @@ if ($message == "") {
     </nav>
 
     <div class="container py-5" style="max-width: 560px;">
-        <div class="alert alert-warning"><?php echo $message; ?></div>
+        <div class="alert alert-warning"><?php echo h($message); ?></div>
         <a href="register.php" class="btn btn-primary">Back to the form</a>
         <a href="login.php" class="btn btn-outline-primary ms-2">Log in instead</a>
     </div>

@@ -1,30 +1,9 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
 
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
-}
-
-//Get the login sent by the previous page
-$email    = $_POST['email'];
-$password = $_POST['password'];
-
-//Hidden fields that carry the player login to the next page
-$hidden = '<input type="hidden" name="email" value="' . $email . '">
-           <input type="hidden" name="password" value="' . $password . '">';
-
-//Check the email and password
-$sqlLogin = "SELECT * FROM PLAYERS WHERE EMAIL = '$email' AND PASSWORD = '$password'";
-$ansLogin = sqlsrv_query($conn, $sqlLogin);
-$player = sqlsrv_fetch_array($ansLogin);
+//The logged-in player comes from the session (set once at log in), never from the form
+$player = current_player();
 
 //If found, remember the player's ID
 $regnum = 0;
@@ -32,23 +11,17 @@ if ($player != null) {
     $regnum = $player['PLAYER_ID'];
 }
 
+//Hidden field that every form on this page sends back (blocks forms sent from other sites)
+$hidden = csrf_field();
+
 //Get the player's profile picture (the newest picture they uploaded)
-$profilephoto = "";
-$sqlPhoto = "SELECT FILEPATH FROM UPLOADS WHERE PLAYER_ID = '$regnum' ORDER BY UPLOAD_ID DESC";
-$ansPhoto = sqlsrv_query($conn, $sqlPhoto);
-$PHOTO = sqlsrv_fetch_array($ansPhoto);
-if ($PHOTO != null) {
-    //only use it if it is a picture (old uploads could be PDF files)
-    $phototype = pathinfo($PHOTO['FILEPATH'], PATHINFO_EXTENSION);
-    if (in_array(strtolower($phototype), array('jpeg', 'png', 'jpg', 'gif'))) {
-        $profilephoto = $PHOTO['FILEPATH'];
-    }
-}
+$profilephoto = profile_photo($regnum);
 
 //Birth date as text (YYYY-MM-DD) so the Edit profile form can show it
 $birthdate = "";
-$sqlBirth = "SELECT CONVERT(VARCHAR(10), BIRTH_DATE, 120) AS BIRTH FROM PLAYERS WHERE PLAYER_ID = '$regnum'";
-$ansBirth = sqlsrv_query($conn, $sqlBirth);
+$sqlBirth = "SELECT CONVERT(VARCHAR(10), BIRTH_DATE, 120) AS BIRTH FROM PLAYERS WHERE PLAYER_ID = ?";
+$sqlBirthParams = [$regnum];
+$ansBirth = db_query($sqlBirth, $sqlBirthParams);
 $BirthArray = sqlsrv_fetch_array($ansBirth);
 if ($BirthArray != null) {
     $birthdate = $BirthArray['BIRTH'];
@@ -56,35 +29,40 @@ if ($BirthArray != null) {
 
 //Today's date and the current hour from SQL Server
 $sqlToday = "SELECT CONVERT(VARCHAR(10), GETDATE(), 120) AS TODAY, DATEPART(HOUR, GETDATE()) AS NOWHOUR";
-$ansToday = sqlsrv_query($conn, $sqlToday);
+$sqlTodayParams = [];
+$ansToday = db_query($sqlToday, $sqlTodayParams);
 $TodayArray = sqlsrv_fetch_array($ansToday);
 $today   = $TodayArray['TODAY'];
 $nowhour = $TodayArray['NOWHOUR'];
 
 //Upcoming court bookings
 $sql1 = "SELECT * FROM BOOKINGS
-         WHERE PLAYER_ID = '$regnum' AND STATUS = 'Booked' AND BOOK_DATE >= '$today'
+         WHERE PLAYER_ID = ? AND STATUS = 'Booked' AND BOOK_DATE >= ?
          ORDER BY BOOK_DATE";
-$result1 = sqlsrv_query($conn, $sql1);
+$sql1Params = [$regnum, $today];
+$result1 = db_query($sql1, $sql1Params);
 
 //Upcoming open plays I joined
 $sql2 = "SELECT * FROM OPEN_PLAY_PLAYERS
-         WHERE PLAYER_ID = '$regnum' AND STATUS = 'Joined'
-         AND OPEN_PLAY_ID IN (SELECT OPEN_PLAY_ID FROM OPEN_PLAYS WHERE PLAY_DATE >= '$today')";
-$result2 = sqlsrv_query($conn, $sql2);
+         WHERE PLAYER_ID = ? AND STATUS = 'Joined'
+         AND OPEN_PLAY_ID IN (SELECT OPEN_PLAY_ID FROM OPEN_PLAYS WHERE PLAY_DATE >= ?)";
+$sql2Params = [$regnum, $today];
+$result2 = db_query($sql2, $sql2Params);
 
 //Past court bookings: date has passed, or cancelled
 $sql3 = "SELECT * FROM BOOKINGS
-         WHERE PLAYER_ID = '$regnum' AND (BOOK_DATE < '$today' OR STATUS = 'Cancelled')
+         WHERE PLAYER_ID = ? AND (BOOK_DATE < ? OR STATUS = 'Cancelled')
          ORDER BY BOOK_DATE DESC";
-$result3 = sqlsrv_query($conn, $sql3);
+$sql3Params = [$regnum, $today];
+$result3 = db_query($sql3, $sql3Params);
 
 //Past open plays: date has passed, or I left
 $sql4 = "SELECT * FROM OPEN_PLAY_PLAYERS
-         WHERE PLAYER_ID = '$regnum'
-         AND (STATUS = 'Left' OR OPEN_PLAY_ID IN (SELECT OPEN_PLAY_ID FROM OPEN_PLAYS WHERE PLAY_DATE < '$today'))
+         WHERE PLAYER_ID = ?
+         AND (STATUS = 'Left' OR OPEN_PLAY_ID IN (SELECT OPEN_PLAY_ID FROM OPEN_PLAYS WHERE PLAY_DATE < ?))
          ORDER BY JOIN_ID DESC";
-$result4 = sqlsrv_query($conn, $sql4);
+$sql4Params = [$regnum, $today];
+$result4 = db_query($sql4, $sql4Params);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -156,12 +134,12 @@ $result4 = sqlsrv_query($conn, $sql4);
                     </form>
                     <span class="nav-link d-flex align-items-center">
                         <?php if ($profilephoto != "") { ?>
-                            <img src="<?php echo $profilephoto; ?>" class="avatar avatar-sm" alt="Profile picture">
+                            <img src="<?php echo h($profilephoto); ?>" class="avatar avatar-sm" alt="Profile picture">
                         <?php } else { ?>
                             <span class="avatar avatar-sm avatar-empty"></span>
                         <?php } ?>
                     </span>
-                    <a class="nav-link" href="../index.php">Log out</a>
+                    <a class="nav-link" href="../account/logout.php">Log out</a>
                 </div>
             </div>
         </div>
@@ -172,17 +150,17 @@ $result4 = sqlsrv_query($conn, $sql4);
             <div class="d-flex align-items-center gap-3">
                 <!-- Profile picture -->
                 <?php if ($profilephoto != "") { ?>
-                    <img src="<?php echo $profilephoto; ?>" class="avatar avatar-lg" alt="Profile picture">
+                    <img src="<?php echo h($profilephoto); ?>" class="avatar avatar-lg" alt="Profile picture">
                 <?php } else { ?>
                     <span class="avatar avatar-lg avatar-empty"></span>
                 <?php } ?>
                 <div>
-                <h1 class="display-title mb-1">Hello, <?php echo $player['FIRST_NAME']; ?>.</h1>
-                <p class="text-muted mb-0"><?php echo $player['SKILL_LEVEL']; ?> &middot; <?php echo $player['CITY']; ?></p>
+                <h1 class="display-title mb-1">Hello, <?php echo h($player['FIRST_NAME']); ?>.</h1>
+                <p class="text-muted mb-0"><?php echo h($player['SKILL_LEVEL']); ?> &middot; <?php echo h($player['CITY']); ?></p>
 
                 <!-- Short bio: only shown if the player typed one -->
                 <?php if ($player['SHORT_BIO'] != "") { ?>
-                    <p class="player-bio mb-0">"<?php echo $player['SHORT_BIO']; ?>"</p>
+                    <p class="player-bio mb-0">"<?php echo h($player['SHORT_BIO']); ?>"</p>
                 <?php } ?>
 
                 <!-- Change photo: same upload steps as registration -->
@@ -225,23 +203,23 @@ $result4 = sqlsrv_query($conn, $sql4);
                         <?php echo $hidden; ?>
                         <div class="col-md-6">
                             <label for="firstname" class="form-label">First Name</label>
-                            <input id="firstname" name="firstname" type="text" class="form-control" value="<?php echo $player['FIRST_NAME']; ?>" required>
+                            <input id="firstname" name="firstname" type="text" class="form-control" value="<?php echo h($player['FIRST_NAME']); ?>" required>
                         </div>
                         <div class="col-md-6">
                             <label for="lastname" class="form-label">Last Name</label>
-                            <input id="lastname" name="lastname" type="text" class="form-control" value="<?php echo $player['LAST_NAME']; ?>" required>
+                            <input id="lastname" name="lastname" type="text" class="form-control" value="<?php echo h($player['LAST_NAME']); ?>" required>
                         </div>
                         <div class="col-md-6">
                             <label for="mobile" class="form-label">Mobile Number</label>
-                            <input id="mobile" name="mobile" type="tel" class="form-control" value="<?php echo $player['MOBILE']; ?>">
+                            <input id="mobile" name="mobile" type="tel" class="form-control" value="<?php echo h($player['MOBILE']); ?>">
                         </div>
                         <div class="col-md-6">
                             <label for="birthdate" class="form-label">Birth Date</label>
-                            <input id="birthdate" name="birthdate" type="date" class="form-control" value="<?php echo $birthdate; ?>" required>
+                            <input id="birthdate" name="birthdate" type="date" class="form-control" value="<?php echo h($birthdate); ?>" required>
                         </div>
                         <div class="col-md-6">
                             <label for="editcountry" class="form-label">Country/Region</label>
-                            <input id="editcountry" name="country" type="text" class="form-control" list="editcountries" value="<?php echo $player['COUNTRY']; ?>" required>
+                            <input id="editcountry" name="country" type="text" class="form-control" list="editcountries" value="<?php echo h($player['COUNTRY']); ?>" required>
                             <datalist id="editcountries">
                                 <option value="Philippines">
                                 <option value="Singapore">
@@ -252,11 +230,11 @@ $result4 = sqlsrv_query($conn, $sql4);
                         </div>
                         <div class="col-md-6">
                             <label for="city" class="form-label">City</label>
-                            <input id="city" name="city" type="text" class="form-control" value="<?php echo $player['CITY']; ?>" required>
+                            <input id="city" name="city" type="text" class="form-control" value="<?php echo h($player['CITY']); ?>" required>
                         </div>
                         <div class="col-12">
                             <label for="shortbio" class="form-label">Short Bio <span class="text-muted small">(optional)</span></label>
-                            <textarea id="shortbio" name="shortbio" class="form-control" rows="3"><?php echo $player['SHORT_BIO']; ?></textarea>
+                            <textarea id="shortbio" name="shortbio" class="form-control" rows="3"><?php echo h($player['SHORT_BIO']); ?></textarea>
                         </div>
                         <div class="col-12">
                             <label for="newpicture" class="form-label">Profile Picture <span class="text-muted small">(optional)</span></label>
@@ -315,24 +293,25 @@ $result4 = sqlsrv_query($conn, $sql4);
                                 $courtid = $BOOKING['COURT_ID'];
 
                                 //get the court name and price
-                                $sqlCourt = "SELECT * FROM COURTS WHERE COURT_ID = '$courtid'";
-                                $ansCourt = sqlsrv_query($conn, $sqlCourt);
+                                $sqlCourt = "SELECT * FROM COURTS WHERE COURT_ID = ?";
+                                $sqlCourtParams = [$courtid];
+                                $ansCourt = db_query($sqlCourt, $sqlCourtParams);
                                 $COURT = sqlsrv_fetch_array($ansCourt);
 
                                 echo '<tr>
-                                    <td>KPC-C-' . $BOOKING['BOOKING_ID'] . '</td>
-                                    <td>' . $COURT['COURT_NAME'] . '</td>
-                                    <td>' . $BOOKING['BOOK_DATE'] . '</td>
-                                    <td>' . $BOOKING['BOOK_TIME'] . '</td>
-                                    <td>P' . $COURT['PRICE_PER_HOUR'] . '</td>
+                                    <td>KPC-C-' . h($BOOKING['BOOKING_ID']) . '</td>
+                                    <td>' . h($COURT['COURT_NAME']) . '</td>
+                                    <td>' . h($BOOKING['BOOK_DATE']) . '</td>
+                                    <td>' . h($BOOKING['BOOK_TIME']) . '</td>
+                                    <td>P' . h($COURT['PRICE_PER_HOUR']) . '</td>
                                     <td class="text-end">
                                         <form action="receipt.php" method="POST" class="d-inline">' . $hidden . '
                                             <input type="hidden" name="type" value="court">
-                                            <input type="hidden" name="id" value="' . $BOOKING['BOOKING_ID'] . '">
+                                            <input type="hidden" name="id" value="' . h($BOOKING['BOOKING_ID']) . '">
                                             <button type="submit" class="btn btn-sm btn-outline-primary">Receipt</button>
                                         </form>
                                         <form action="../catalog/cancel_booking.php" method="POST" class="d-inline">' . $hidden . '
-                                            <input type="hidden" name="bookingid" value="' . $BOOKING['BOOKING_ID'] . '">
+                                            <input type="hidden" name="bookingid" value="' . h($BOOKING['BOOKING_ID']) . '">
                                             <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
                                         </form>
                                     </td>
@@ -368,27 +347,28 @@ $result4 = sqlsrv_query($conn, $sql4);
                                 $openplayid = $JOINED['OPEN_PLAY_ID'];
 
                                 //get the details of this open play
-                                $sqlPlay = "SELECT * FROM OPEN_PLAYS WHERE OPEN_PLAY_ID = '$openplayid'";
-                                $ansPlay = sqlsrv_query($conn, $sqlPlay);
+                                $sqlPlay = "SELECT * FROM OPEN_PLAYS WHERE OPEN_PLAY_ID = ?";
+                                $sqlPlayParams = [$openplayid];
+                                $ansPlay = db_query($sqlPlay, $sqlPlayParams);
                                 $PLAY = sqlsrv_fetch_array($ansPlay);
 
                                 $total = $JOINED['SLOTS'] * $PLAY['FEE'];
 
                                 echo '<tr>
-                                    <td>KPC-O-' . $JOINED['JOIN_ID'] . '</td>
-                                    <td>' . $PLAY['TITLE'] . '</td>
-                                    <td>' . $PLAY['PLAY_DATE'] . '</td>
-                                    <td>' . $PLAY['START_TIME'] . ' - ' . $PLAY['END_TIME'] . '</td>
-                                    <td>' . $JOINED['SLOTS'] . '</td>
-                                    <td>P' . $total . '</td>
+                                    <td>KPC-O-' . h($JOINED['JOIN_ID']) . '</td>
+                                    <td>' . h($PLAY['TITLE']) . '</td>
+                                    <td>' . h($PLAY['PLAY_DATE']) . '</td>
+                                    <td>' . h($PLAY['START_TIME']) . ' - ' . h($PLAY['END_TIME']) . '</td>
+                                    <td>' . h($JOINED['SLOTS']) . '</td>
+                                    <td>P' . h($total) . '</td>
                                     <td class="text-end">
                                         <form action="receipt.php" method="POST" class="d-inline">' . $hidden . '
                                             <input type="hidden" name="type" value="openplay">
-                                            <input type="hidden" name="id" value="' . $JOINED['JOIN_ID'] . '">
+                                            <input type="hidden" name="id" value="' . h($JOINED['JOIN_ID']) . '">
                                             <button type="submit" class="btn btn-sm btn-outline-primary">Receipt</button>
                                         </form>
                                         <form action="../openplay/leave.php" method="POST" class="d-inline">' . $hidden . '
-                                            <input type="hidden" name="openplay" value="' . $openplayid . '">
+                                            <input type="hidden" name="openplay" value="' . h($openplayid) . '">
                                             <button type="submit" class="btn btn-sm btn-outline-danger">Leave</button>
                                         </form>
                                     </td>
@@ -425,8 +405,9 @@ $result4 = sqlsrv_query($conn, $sql4);
                                 $count = $count + 1;
                                 $courtid = $BOOKING['COURT_ID'];
 
-                                $sqlCourt = "SELECT * FROM COURTS WHERE COURT_ID = '$courtid'";
-                                $ansCourt = sqlsrv_query($conn, $sqlCourt);
+                                $sqlCourt = "SELECT * FROM COURTS WHERE COURT_ID = ?";
+                                $sqlCourtParams = [$courtid];
+                                $ansCourt = db_query($sqlCourt, $sqlCourtParams);
                                 $COURT = sqlsrv_fetch_array($ansCourt);
 
                                 //Cancelled, or the date passed so it was used
@@ -436,16 +417,16 @@ $result4 = sqlsrv_query($conn, $sql4);
                                 }
 
                                 echo '<tr>
-                                    <td>KPC-C-' . $BOOKING['BOOKING_ID'] . '</td>
+                                    <td>KPC-C-' . h($BOOKING['BOOKING_ID']) . '</td>
                                     <td>Court rental</td>
-                                    <td>' . $COURT['COURT_NAME'] . '<br><span class="small text-muted">' . $BOOKING['BOOK_TIME'] . '</span></td>
-                                    <td>' . $BOOKING['BOOK_DATE'] . '</td>
-                                    <td>' . $status . '</td>
-                                    <td>P' . $COURT['PRICE_PER_HOUR'] . '</td>
+                                    <td>' . h($COURT['COURT_NAME']) . '<br><span class="small text-muted">' . h($BOOKING['BOOK_TIME']) . '</span></td>
+                                    <td>' . h($BOOKING['BOOK_DATE']) . '</td>
+                                    <td>' . h($status) . '</td>
+                                    <td>P' . h($COURT['PRICE_PER_HOUR']) . '</td>
                                     <td class="text-end">
                                         <form action="receipt.php" method="POST">' . $hidden . '
                                             <input type="hidden" name="type" value="court">
-                                            <input type="hidden" name="id" value="' . $BOOKING['BOOKING_ID'] . '">
+                                            <input type="hidden" name="id" value="' . h($BOOKING['BOOKING_ID']) . '">
                                             <button type="submit" class="btn btn-sm btn-outline-primary">Receipt</button>
                                         </form>
                                     </td>
@@ -457,8 +438,9 @@ $result4 = sqlsrv_query($conn, $sql4);
                                 $count = $count + 1;
                                 $openplayid = $JOINED['OPEN_PLAY_ID'];
 
-                                $sqlPlay = "SELECT * FROM OPEN_PLAYS WHERE OPEN_PLAY_ID = '$openplayid'";
-                                $ansPlay = sqlsrv_query($conn, $sqlPlay);
+                                $sqlPlay = "SELECT * FROM OPEN_PLAYS WHERE OPEN_PLAY_ID = ?";
+                                $sqlPlayParams = [$openplayid];
+                                $ansPlay = db_query($sqlPlay, $sqlPlayParams);
                                 $PLAY = sqlsrv_fetch_array($ansPlay);
 
                                 //Left, or the date passed so it was played
@@ -469,16 +451,16 @@ $result4 = sqlsrv_query($conn, $sql4);
                                 $total = $JOINED['SLOTS'] * $PLAY['FEE'];
 
                                 echo '<tr>
-                                    <td>KPC-O-' . $JOINED['JOIN_ID'] . '</td>
+                                    <td>KPC-O-' . h($JOINED['JOIN_ID']) . '</td>
                                     <td>Open play</td>
-                                    <td>' . $PLAY['TITLE'] . '<br><span class="small text-muted">' . $JOINED['SLOTS'] . ' slot(s)</span></td>
-                                    <td>' . $PLAY['PLAY_DATE'] . '</td>
-                                    <td>' . $status . '</td>
-                                    <td>P' . $total . '</td>
+                                    <td>' . h($PLAY['TITLE']) . '<br><span class="small text-muted">' . h($JOINED['SLOTS']) . ' slot(s)</span></td>
+                                    <td>' . h($PLAY['PLAY_DATE']) . '</td>
+                                    <td>' . h($status) . '</td>
+                                    <td>P' . h($total) . '</td>
                                     <td class="text-end">
                                         <form action="receipt.php" method="POST">' . $hidden . '
                                             <input type="hidden" name="type" value="openplay">
-                                            <input type="hidden" name="id" value="' . $JOINED['JOIN_ID'] . '">
+                                            <input type="hidden" name="id" value="' . h($JOINED['JOIN_ID']) . '">
                                             <button type="submit" class="btn btn-sm btn-outline-primary">Receipt</button>
                                         </form>
                                     </td>
