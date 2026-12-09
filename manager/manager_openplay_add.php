@@ -1,37 +1,26 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
 
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
+//Only the logged-in manager may use this page (set at log in). Stop before any database work.
+if (!is_manager()) {
+    http_response_code(403);
+    show_notice("Manager log in needed", "Log in with the manager account to use this page.");
 }
+$found = 1;
 
-//Get Value inside Form
-$username = $_POST['email'];
-$password = $_POST['password'];
-$title = $_POST['title'];
-$venue = $_POST['venue'];
-$playdate = $_POST['playdate'];
-$starttime = $_POST['starttime'];
-$endtime = $_POST['endtime'];
-$skill = $_POST['skill'];
-$maxplayers = $_POST['maxplayers'];
-$fee = $_POST['fee'];
+//Hidden field that every form on this page sends back (blocks forms sent from other sites)
+$hidden = csrf_field();
 
-//The one manager account: only these exact credentials are allowed (written here, not in the database)
-$found = 0;
-if ($username == "manager") {
-    if ($password == "manager123") {
-        $found = 1;
-    }
-}
+$title = post('title');
+$venue = post('venue');
+$playdate = post('playdate');
+$starttime = post('starttime');
+$endtime = post('endtime');
+$skill = post('skill');
+$maxplayers = post('maxplayers');
+$fee = post('fee');
+
 
 //Valid times: every 30 minutes from 6:00 AM to 10:00 PM (the facility hours)
 $timeslots = array('6:00 AM', '6:30 AM', '7:00 AM', '7:30 AM', '8:00 AM', '8:30 AM', '9:00 AM', '9:30 AM',
@@ -79,14 +68,15 @@ if ($found == 0) {
 } else {
     //Insert Value to SQL
     $sql = "INSERT INTO OPEN_PLAYS (COURT_ID, TITLE, PLAY_DATE, START_TIME, END_TIME, SKILL_LEVEL, MAX_PLAYERS, FEE)
-             VALUES ('$venue', '$title', '$playdate', '$starttime', '$endtime', '$skill', '$maxplayers', '$fee')";
-    $result = sqlsrv_query($conn, $sql);
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+    $sqlParams = [$venue, $title, $playdate, $starttime, $endtime, $skill, $maxplayers, $fee];
+    $result = db_query($sql, $sqlParams);
 
     if ($result) {
         $message = "Open play added.";
         $color = "success";
     } else {
-        die(print_r(sqlsrv_errors(), true));
+        fail();
     }
 }
 ?>
@@ -115,19 +105,17 @@ if ($found == 0) {
                     <!-- Manager links: each button carries the login so the manager stays logged in -->
                     <li class="nav-item">
                         <form action="../manager/manager.php" method="POST">
-                            <input type="hidden" name="email" value="<?php echo $username; ?>">
-                            <input type="hidden" name="password" value="<?php echo $password; ?>">
+                            <?php echo csrf_field(); ?>
                             <button type="submit" class="nav-link">Home</button>
                         </form>
                     </li>
                     <li class="nav-item">
                         <form action="../manager/admin.php" method="POST">
-                            <input type="hidden" name="email" value="<?php echo $username; ?>">
-                            <input type="hidden" name="password" value="<?php echo $password; ?>">
+                            <?php echo csrf_field(); ?>
                             <button type="submit" class="nav-link">Player list</button>
                         </form>
                     </li>
-                    <li class="nav-item"><a class="nav-link" href="../index.php">Log out</a></li>
+                    <li class="nav-item"><a class="nav-link" href="../account/logout.php">Log out</a></li>
                 <?php } else { ?>
                     <li class="nav-item"><a class="nav-link" href="../index.php">Home</a></li>
                     <li class="nav-item"><a class="nav-link" href="../index.php#faq">FAQ</a></li>
@@ -140,12 +128,11 @@ if ($found == 0) {
     </nav>
 
     <div class="container py-5" style="max-width: 600px;">
-        <div class="alert alert-<?php echo $color; ?>"><?php echo $message; ?></div>
+        <div class="alert alert-<?php echo h($color); ?>"><?php echo h($message); ?></div>
 
         <!-- Go back to the dashboard while staying logged in -->
         <form action="manager.php" method="POST">
-            <input type="hidden" name="email" value="<?php echo $username; ?>">
-            <input type="hidden" name="password" value="<?php echo $password; ?>">
+            <?php echo csrf_field(); ?>
             <button type="submit" class="btn btn-primary">Back to Manager Dashboard</button>
         </form>
     </div>

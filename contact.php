@@ -1,30 +1,20 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
-
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
-}
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/includes/bootstrap.php';
 
 //Get Value inside Form
-$name    = $_POST['name'];
-$email   = $_POST['email'];
-$message = $_POST['message'];
+$name    = post('name');
+$email   = post('email');
+$message = post('message');
 
 //Insert Value to SQL
 $sql = "INSERT INTO CONTACT_MESSAGES (NAME, EMAIL, MESSAGE, DATE_SENT)
-        VALUES ('$name', '$email', '$message', GETDATE())";
-$result = sqlsrv_query($conn, $sql);
+        VALUES (?, ?, ?, GETDATE())";
+$sqlParams = [$name, $email, $message];
+$result = db_query($sql, $sqlParams);
 
 if ($result == false) {
-    die(print_r(sqlsrv_errors(), true));
+    fail();
 }
 ?>
 <!DOCTYPE html>
@@ -59,7 +49,7 @@ if ($result == false) {
 
     <div class="container py-5 text-center" style="max-width: 600px;">
         <h1 class="display-title">Thank you.</h1>
-        <p>We got your message and will reply to <?php echo $email; ?> soon.</p>
+        <p>We got your message and will reply to <?php echo h($email); ?> soon.</p>
         <a href="index.php" class="btn btn-primary">Back to Home</a>
     </div>
 

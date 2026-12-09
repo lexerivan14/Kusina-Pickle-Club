@@ -1,3 +1,7 @@
+<?php
+//Session and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -35,6 +39,7 @@
             <p class="text-center text-muted">Fields marked <span class="text-danger">*</span> are required.</p>
 
             <form action="submit.php" method="POST" enctype="multipart/form-data" class="mx-auto" style="max-width: 800px;">
+                <?php echo csrf_field(); ?>
 
                 <!-- 1) Account Information -->
                 <div class="card mb-4">

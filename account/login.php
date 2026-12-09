@@ -1,3 +1,7 @@
+<?php
+//Session and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -35,6 +39,7 @@
         <div class="card">
             <div class="card-body">
                 <form action="../player/home.php" method="POST">
+                    <?php echo csrf_field(); ?>
                     <input type="hidden" name="filterdate" value="">
                     <input type="hidden" name="venue" value="">
                     <input type="hidden" name="keyword" value="">

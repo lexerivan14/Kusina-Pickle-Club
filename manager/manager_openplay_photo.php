@@ -1,30 +1,19 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
 
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
+//Only the logged-in manager may use this page (set at log in). Stop before any database work.
+if (!is_manager()) {
+    http_response_code(403);
+    show_notice("Manager log in needed", "Log in with the manager account to use this page.");
 }
+$found = 1;
 
-//Get Value inside Form
-$username = $_POST['email'];
-$password = $_POST['password'];
-$openplayid = $_POST['openplay'];
+//Hidden field that every form on this page sends back (blocks forms sent from other sites)
+$hidden = csrf_field();
 
-//The one manager account: only these exact credentials are allowed (written here, not in the database)
-$found = 0;
-if ($username == "manager") {
-    if ($password == "manager123") {
-        $found = 1;
-    }
-}
+$openplayid = post('openplay');
+
 
 //Decide what happens
 if ($found == 0) {
@@ -34,41 +23,36 @@ if ($found == 0) {
     //Destination Upload
     $destination = "../Uploads/";
 
-    //get the file details
-    $filename = "openplay" . $openplayid . "_" . basename($_FILES['photo']['name']);   //example: openplay3_photo.jpg, so open plays never share a file
-
-    //Target Destination/Path
-    $targetfilepath = $destination . $filename;
-
-    //Allowed File
-    $allowfile = array('jpeg', 'png', 'jpg', 'gif');
-
-    //Check the file extension of the file
-    $filetype = pathinfo($targetfilepath, PATHINFO_EXTENSION);
+    //Check the photo: it must really be a JPG, PNG or GIF of at most 5 MB
+    $pictureproblem = check_image_upload('photo');
 
     //If the file is correct
-    if (in_array(strtolower($filetype), $allowfile)) {
-        $finalfolder = move_uploaded_file($_FILES['photo']['tmp_name'], $targetfilepath);
+    if ($pictureproblem == "") {
+        //New random name (example: openplay2_3f9c2a1b7d4e6f80.jpg), so openplays never share a file
+        $saved = save_image_upload('photo', $destination, "openplay" . preg_replace('/\D/', '', $openplayid) . "_");
+        $finalfolder = $saved['ok'];
+        $filename = $finalfolder ? $saved['filename'] : "";
 
         //Record to the Database
         if ($finalfolder) {
             //Record the path from the main folder, for example Uploads/openplay3_photo.jpg
             $photopath = "Uploads/" . $filename;
-            $sql2 = "UPDATE OPEN_PLAYS SET OPEN_PLAY_PHOTO = '$photopath' WHERE OPEN_PLAY_ID = '$openplayid'";
-            $result2 = sqlsrv_query($conn, $sql2);
+            $sql2 = "UPDATE OPEN_PLAYS SET OPEN_PLAY_PHOTO = ? WHERE OPEN_PLAY_ID = ?";
+            $sql2Params = [$photopath, $openplayid];
+            $result2 = db_query($sql2, $sql2Params);
 
             if ($result2) {
                 $message = "Open play photo updated.";
                 $color = "success";
             } else {
-                die(print_r(sqlsrv_errors(), true));
+                fail();
             }
         } else {
             $message = "The photo could not be saved.";
             $color = "danger";
         }
     } else {
-        $message = "Only JPG, PNG or GIF photos are allowed.";
+        $message = $pictureproblem;
         $color = "warning";
     }
 }
@@ -98,19 +82,17 @@ if ($found == 0) {
                     <!-- Manager links: each button carries the login so the manager stays logged in -->
                     <li class="nav-item">
                         <form action="../manager/manager.php" method="POST">
-                            <input type="hidden" name="email" value="<?php echo $username; ?>">
-                            <input type="hidden" name="password" value="<?php echo $password; ?>">
+                            <?php echo csrf_field(); ?>
                             <button type="submit" class="nav-link">Home</button>
                         </form>
                     </li>
                     <li class="nav-item">
                         <form action="../manager/admin.php" method="POST">
-                            <input type="hidden" name="email" value="<?php echo $username; ?>">
-                            <input type="hidden" name="password" value="<?php echo $password; ?>">
+                            <?php echo csrf_field(); ?>
                             <button type="submit" class="nav-link">Player list</button>
                         </form>
                     </li>
-                    <li class="nav-item"><a class="nav-link" href="../index.php">Log out</a></li>
+                    <li class="nav-item"><a class="nav-link" href="../account/logout.php">Log out</a></li>
                 <?php } else { ?>
                     <li class="nav-item"><a class="nav-link" href="../index.php">Home</a></li>
                     <li class="nav-item"><a class="nav-link" href="../index.php#faq">FAQ</a></li>
@@ -123,12 +105,11 @@ if ($found == 0) {
     </nav>
 
     <div class="container py-5" style="max-width: 600px;">
-        <div class="alert alert-<?php echo $color; ?>"><?php echo $message; ?></div>
+        <div class="alert alert-<?php echo h($color); ?>"><?php echo h($message); ?></div>
 
         <!-- Go back to the dashboard while staying logged in -->
         <form action="manager.php" method="POST">
-            <input type="hidden" name="email" value="<?php echo $username; ?>">
-            <input type="hidden" name="password" value="<?php echo $password; ?>">
+            <?php echo csrf_field(); ?>
             <button type="submit" class="btn btn-primary">Back to Manager Dashboard</button>
         </form>
     </div>

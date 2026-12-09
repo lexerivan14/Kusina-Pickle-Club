@@ -1,38 +1,30 @@
 <?php
-//Variables for the Database
-$serverName = "LAPTOP-K0ARTV6C\SQLEXPRESS";
-$connectionOptions = [
-    "Database" => "DLSU",
-    "UID" => "",
-    "PWD" => ""
-];
+//Database, session, log in and form checks (shared by every page)
+require __DIR__ . '/../includes/bootstrap.php';
 
-//Connection to the Database
-$conn = sqlsrv_connect($serverName, $connectionOptions);
-if ($conn == false) {
-    die(print_r(sqlsrv_errors(), true));
-}
-
-//Get the login sent by the previous page
-$email    = $_POST['email'];
-$password = $_POST['password'];
-
-//Hidden fields that carry the player login to the next page
-$hidden = '<input type="hidden" name="email" value="' . $email . '">
-           <input type="hidden" name="password" value="' . $password . '">';
-
-//Is this the one manager account?
-$ismanager = "no";
-if ($email == "manager") {
-    if ($password == "manager123") {
-        $ismanager = "yes";
+//Log in: the Log in form sends the email and password here once.
+//After a good log in the session remembers who it is, and the page reloads without the password.
+$email = post('email');
+$loginerror = "";
+if (isset($_POST['password'])) {
+    $outcome = attempt_login($email, post('password'));
+    if ($outcome == "manager") {
+        header("Location: ../manager/manager.php");
+        exit;
+    }
+    if ($outcome == "player") {
+        header("Location: home.php");
+        exit;
+    }
+    if ($outcome == "locked") {
+        $loginerror = "Too many tries. Wait 15 minutes, then log in again.";
+    } else {
+        $loginerror = "Invalid credentials. Please check your email and password.";
     }
 }
 
-//Check the email and password
-$sqlLogin = "SELECT * FROM PLAYERS WHERE EMAIL = '$email' AND PASSWORD = '$password'";
-$ansLogin = sqlsrv_query($conn, $sqlLogin);
-$player = sqlsrv_fetch_array($ansLogin);
+//The logged-in player comes from the session (set once at log in), never from the form
+$player = current_player();
 
 //If found, remember the player's ID
 $regnum = 0;
@@ -40,32 +32,26 @@ if ($player != null) {
     $regnum = $player['PLAYER_ID'];
 }
 
+//Hidden field that every form on this page sends back (blocks forms sent from other sites)
+$hidden = csrf_field();
+
 //Get the player's profile picture (the newest picture they uploaded)
-$profilephoto = "";
-$sqlPhoto = "SELECT FILEPATH FROM UPLOADS WHERE PLAYER_ID = '$regnum' ORDER BY UPLOAD_ID DESC";
-$ansPhoto = sqlsrv_query($conn, $sqlPhoto);
-$PHOTO = sqlsrv_fetch_array($ansPhoto);
-if ($PHOTO != null) {
-    //only use it if it is a picture (old uploads could be PDF files)
-    $phototype = pathinfo($PHOTO['FILEPATH'], PATHINFO_EXTENSION);
-    if (in_array(strtolower($phototype), array('jpeg', 'png', 'jpg', 'gif'))) {
-        $profilephoto = $PHOTO['FILEPATH'];
-    }
-}
+$profilephoto = profile_photo($regnum);
 
 //Today's date and the current hour from SQL Server
 $sqlToday = "SELECT CONVERT(VARCHAR(10), GETDATE(), 120) AS TODAY, DATEPART(HOUR, GETDATE()) AS NOWHOUR";
-$ansToday = sqlsrv_query($conn, $sqlToday);
+$sqlTodayParams = [];
+$ansToday = db_query($sqlToday, $sqlTodayParams);
 $TodayArray = sqlsrv_fetch_array($ansToday);
 $today   = $TodayArray['TODAY'];
 $nowhour = $TodayArray['NOWHOUR'];
 
 //Get the search values (every form on this page sends all five)
-$filterdate = $_POST['filterdate'];
-$venue      = $_POST['venue'];
-$keyword    = $_POST['keyword'];
-$location   = $_POST['location'];
-$bookdate   = $_POST['bookdate'];
+$filterdate = post('filterdate');
+$venue      = post('venue');
+$keyword    = post('keyword');
+$location   = post('location');
+$bookdate   = post('bookdate');
 
 //No date picked yet: show today's hours
 if ($bookdate == "") {
@@ -73,35 +59,42 @@ if ($bookdate == "") {
 }
 
 //Hidden fields so each search keeps the other search's choices
-$keepCourts = '<input type="hidden" name="keyword" value="' . $keyword . '">
-               <input type="hidden" name="location" value="' . $location . '">
-               <input type="hidden" name="bookdate" value="' . $bookdate . '">';
-$keepPlays  = '<input type="hidden" name="filterdate" value="' . $filterdate . '">
-               <input type="hidden" name="venue" value="' . $venue . '">';
+$keepCourts = '<input type="hidden" name="keyword" value="' . h($keyword) . '">
+               <input type="hidden" name="location" value="' . h($location) . '">
+               <input type="hidden" name="bookdate" value="' . h($bookdate) . '">';
+$keepPlays  = '<input type="hidden" name="filterdate" value="' . h($filterdate) . '">
+               <input type="hidden" name="venue" value="' . h($venue) . '">';
 
 //Open plays: upcoming only, then add the filters that were picked
-$sql1 = "SELECT * FROM OPEN_PLAYS WHERE PLAY_DATE >= '$today'";
+$sql1 = "SELECT * FROM OPEN_PLAYS WHERE PLAY_DATE >= ?";
+$sql1Params = [$today];
 if ($filterdate != "") {
-    $sql1 = $sql1 . " AND PLAY_DATE = '$filterdate'";
+    $sql1 = $sql1 . " AND PLAY_DATE = ?";
+    $sql1Params[] = $filterdate;
 }
 if ($venue != "") {
-    $sql1 = $sql1 . " AND COURT_ID = '$venue'";
+    $sql1 = $sql1 . " AND COURT_ID = ?";
+    $sql1Params[] = $venue;
 }
 $sql1 = $sql1 . " ORDER BY PLAY_DATE, OPEN_PLAY_ID";
-$result1 = sqlsrv_query($conn, $sql1);
+$result1 = db_query($sql1, $sql1Params);
 
 //Courts: court name always, location only if one was picked
-$sql2 = "SELECT * FROM COURTS WHERE COURT_NAME LIKE '%$keyword%'";
+$sql2 = "SELECT * FROM COURTS WHERE COURT_NAME LIKE ?";
+$sql2Params = ["%" . $keyword . "%"];
 if ($location != "") {
-    $sql2 = $sql2 . " AND LOCATION = '$location'";
+    $sql2 = $sql2 . " AND LOCATION = ?";
+    $sql2Params[] = $location;
 }
-$result2 = sqlsrv_query($conn, $sql2);
+$result2 = db_query($sql2, $sql2Params);
 
 //Venues and locations for the dropdowns
 $sqlVenues = "SELECT * FROM COURTS ORDER BY COURT_NAME";
-$resultVenues = sqlsrv_query($conn, $sqlVenues);
+$sqlVenuesParams = [];
+$resultVenues = db_query($sqlVenues, $sqlVenuesParams);
 $sqlPlaces = "SELECT DISTINCT LOCATION FROM COURTS ORDER BY LOCATION";
-$resultPlaces = sqlsrv_query($conn, $sqlPlaces);
+$sqlPlacesParams = [];
+$resultPlaces = db_query($sqlPlaces, $sqlPlacesParams);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -140,24 +133,16 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
         <div class="mx-auto" style="max-width: 450px;">
             <h1 class="h3 text-center mb-4">Log in</h1>
 
-            <?php if ($ismanager == "yes") { ?>
-                <!-- The manager account: continue to the Admin page with a button that carries the login -->
-                <div class="card text-center">
-                    <div class="card-body py-4">
-                        <p class="mb-3">Manager account</p>
-                        <form action="../manager/manager.php" method="POST">
-                            <input type="hidden" name="email" value="<?php echo $email; ?>">
-                            <input type="hidden" name="password" value="<?php echo $password; ?>">
-                            <button type="submit" class="btn btn-primary">Open Admin page</button>
-                        </form>
-                    </div>
-                </div>
+            <?php if ($loginerror != "") { ?>
+            <div class="alert alert-danger"><?php echo h($loginerror); ?></div>
             <?php } else { ?>
-            <div class="alert alert-danger">Invalid credentials. Please check your email and password.</div>
+            <p class="text-center text-muted">Log in to join open plays and rent courts.</p>
+            <?php } ?>
 
             <div class="card">
                 <div class="card-body">
                     <form action="home.php" method="POST">
+                        <?php echo csrf_field(); ?>
                         <input type="hidden" name="filterdate" value="">
                         <input type="hidden" name="venue" value="">
                         <input type="hidden" name="keyword" value="">
@@ -165,7 +150,7 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
                         <input type="hidden" name="bookdate" value="">
                         <div class="mb-3">
                             <label for="email" class="form-label">Email</label>
-                            <input type="text" id="email" name="email" class="form-control" value="<?php echo $email; ?>" required>
+                            <input type="text" id="email" name="email" class="form-control" value="<?php echo h($email); ?>" required>
                         </div>
                         <div class="mb-3">
                             <label for="password" class="form-label">Password</label>
@@ -177,7 +162,6 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
             </div>
 
             <p class="text-center mt-3">No account yet? <a href="../account/register.php">Create one</a></p>
-            <?php } ?>
         </div>
     </div>
 
@@ -206,12 +190,12 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
                     </form>
                     <span class="nav-link d-flex align-items-center">
                         <?php if ($profilephoto != "") { ?>
-                            <img src="<?php echo $profilephoto; ?>" class="avatar avatar-sm" alt="Profile picture">
+                            <img src="<?php echo h($profilephoto); ?>" class="avatar avatar-sm" alt="Profile picture">
                         <?php } else { ?>
                             <span class="avatar avatar-sm avatar-empty"></span>
                         <?php } ?>
                     </span>
-                    <a class="nav-link" href="../index.php">Log out</a>
+                    <a class="nav-link" href="../account/logout.php">Log out</a>
                 </div>
             </div>
         </div>
@@ -223,11 +207,11 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
             <div class="col-lg-7">
                 <p class="text-muted mb-2 d-flex align-items-center gap-2">
                     <?php if ($profilephoto != "") { ?>
-                        <img src="<?php echo $profilephoto; ?>" class="avatar avatar-md" alt="Profile picture">
+                        <img src="<?php echo h($profilephoto); ?>" class="avatar avatar-md" alt="Profile picture">
                     <?php } else { ?>
                         <span class="avatar avatar-md avatar-empty"></span>
                     <?php } ?>
-                    Welcome back, <?php echo $player['FIRST_NAME']; ?>.
+                    Welcome back, <?php echo h($player['FIRST_NAME']); ?>.
                 </p>
                 <h1 class="brand-title">Own the<br>kitchen.</h1>
             </div>
@@ -256,7 +240,7 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
                 <div class="row g-2 align-items-end">
                     <div class="col-sm-5 col-md-4">
                         <label for="filterdate" class="form-label">Date</label>
-                        <input type="date" id="filterdate" name="filterdate" class="form-control" value="<?php echo $filterdate; ?>" min="<?php echo $today; ?>">
+                        <input type="date" id="filterdate" name="filterdate" class="form-control" value="<?php echo h($filterdate); ?>" min="<?php echo h($today); ?>">
                     </div>
                     <div class="col-sm-7 col-md-5">
                         <label for="venue" class="form-label">Venue</label>
@@ -268,7 +252,7 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
                                     if ($PLACE['COURT_ID'] == $venue) {
                                         $selected = "selected";
                                     }
-                                    echo '<option value="' . $PLACE['COURT_ID'] . '" ' . $selected . '>' . $PLACE['COURT_NAME'] . '</option>';
+                                    echo '<option value="' . h($PLACE['COURT_ID']) . '" ' . $selected . '>' . h($PLACE['COURT_NAME']) . '</option>';
                                 }
                             ?>
                         </select>
@@ -290,20 +274,22 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
                         if ($lastdate != "") {
                             echo '</div>';
                         }
-                        echo '<h3 class="date-heading">' . $PLAY['PLAY_DATE'] . '</h3>
+                        echo '<h3 class="date-heading">' . h($PLAY['PLAY_DATE']) . '</h3>
                               <div class="row g-4 mb-5">';
                         $lastdate = $PLAY['PLAY_DATE'];
                     }
 
                     //Get the venue of this open play
                     $courtid = $PLAY['COURT_ID'];
-                    $sqlVenue = "SELECT * FROM COURTS WHERE COURT_ID = '$courtid'";
-                    $ansVenue = sqlsrv_query($conn, $sqlVenue);
+                    $sqlVenue = "SELECT * FROM COURTS WHERE COURT_ID = ?";
+                    $sqlVenueParams = [$courtid];
+                    $ansVenue = db_query($sqlVenue, $sqlVenueParams);
                     $VENUE = sqlsrv_fetch_array($ansVenue);
 
                     //Count the slots already taken
-                    $sqlTaken = "SELECT SUM(SLOTS) AS taken FROM OPEN_PLAY_PLAYERS WHERE OPEN_PLAY_ID = '$openplayid' AND STATUS = 'Joined'";
-                    $ansTaken = sqlsrv_query($conn, $sqlTaken);
+                    $sqlTaken = "SELECT SUM(SLOTS) AS taken FROM OPEN_PLAY_PLAYERS WHERE OPEN_PLAY_ID = ? AND STATUS = 'Joined'";
+                    $sqlTakenParams = [$openplayid];
+                    $ansTaken = db_query($sqlTaken, $sqlTakenParams);
                     $TakenArray = sqlsrv_fetch_array($ansTaken);
                     $taken = $TakenArray['taken'];
                     if ($taken == null) {
@@ -312,20 +298,23 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
                     $slotsleft = $PLAY['MAX_PLAYERS'] - $taken;
 
                     //Did I already join? How many slots?
-                    $sqlMine = "SELECT SLOTS FROM OPEN_PLAY_PLAYERS WHERE OPEN_PLAY_ID = '$openplayid' AND PLAYER_ID = '$regnum' AND STATUS = 'Joined'";
-                    $ansMine = sqlsrv_query($conn, $sqlMine);
+                    $sqlMine = "SELECT SLOTS FROM OPEN_PLAY_PLAYERS WHERE OPEN_PLAY_ID = ? AND PLAYER_ID = ? AND STATUS = 'Joined'";
+                    $sqlMineParams = [$openplayid, $regnum];
+                    $ansMine = db_query($sqlMine, $sqlMineParams);
                     $MINE = sqlsrv_fetch_array($ansMine);
 
                     //Build the roster: names of players who joined
-                    $sqlRoster = "SELECT * FROM OPEN_PLAY_PLAYERS WHERE OPEN_PLAY_ID = '$openplayid' AND STATUS = 'Joined'";
-                    $ansRoster = sqlsrv_query($conn, $sqlRoster);
+                    $sqlRoster = "SELECT * FROM OPEN_PLAY_PLAYERS WHERE OPEN_PLAY_ID = ? AND STATUS = 'Joined'";
+                    $sqlRosterParams = [$openplayid];
+                    $ansRoster = db_query($sqlRoster, $sqlRosterParams);
                     $roster = "";
                     while ($JOINED = sqlsrv_fetch_array($ansRoster)) {
                         $joinedid = $JOINED['PLAYER_ID'];
-                        $sqlName = "SELECT FIRST_NAME, LAST_NAME FROM PLAYERS WHERE PLAYER_ID = '$joinedid'";
-                        $ansName = sqlsrv_query($conn, $sqlName);
+                        $sqlName = "SELECT FIRST_NAME, LAST_NAME FROM PLAYERS WHERE PLAYER_ID = ?";
+                        $sqlNameParams = [$joinedid];
+                        $ansName = db_query($sqlName, $sqlNameParams);
                         $NAME = sqlsrv_fetch_array($ansName);
-                        $roster = $roster . '<li>' . $NAME['FIRST_NAME'] . ' ' . $NAME['LAST_NAME'] . ' <span class="text-muted">&times;' . $JOINED['SLOTS'] . '</span></li>';
+                        $roster = $roster . '<li>' . h($NAME['FIRST_NAME']) . ' ' . h($NAME['LAST_NAME']) . ' <span class="text-muted">&times;' . h($JOINED['SLOTS']) . '</span></li>';
                     }
                     if ($roster == "") {
                         $roster = '<li class="text-muted">No players yet</li>';
@@ -333,16 +322,16 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
 
                     //Choose what to show at the bottom: Leave, Full, or Join with slots
                     if ($MINE != null) {
-                        $action = '<p class="small mb-2">You reserved <strong>' . $MINE['SLOTS'] . ' slot(s)</strong>.</p>
+                        $action = '<p class="small mb-2">You reserved <strong>' . h($MINE['SLOTS']) . ' slot(s)</strong>.</p>
                             <form action="../openplay/leave.php" method="POST">' . $hidden . '
-                                <input type="hidden" name="openplay" value="' . $openplayid . '">
+                                <input type="hidden" name="openplay" value="' . h($openplayid) . '">
                                 <button type="submit" class="btn btn-outline-danger w-100">Leave</button>
                             </form>';
                     } else if ($slotsleft <= 0) {
                         $action = '<button class="btn btn-secondary w-100" disabled>Full</button>';
                     } else {
                         $action = '<form action="../openplay/join.php" method="POST" class="d-flex gap-2">' . $hidden . '
-                                <input type="hidden" name="openplay" value="' . $openplayid . '">
+                                <input type="hidden" name="openplay" value="' . h($openplayid) . '">
                                 <select name="slots" class="form-select" style="max-width: 120px;">
                                     <option value="1">1 slot</option>
                                     <option value="2">2 slots</option>
@@ -356,25 +345,25 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
                     //show the manager's uploaded photo, or a plain "No photo yet" box
                     $photoHtml = '<div class="play-photo d-flex align-items-center justify-content-center text-muted small">No photo yet</div>';
                     if ($PLAY['OPEN_PLAY_PHOTO'] != null) {
-                        $photoHtml = '<img src="' . "../" . $PLAY['OPEN_PLAY_PHOTO'] . '" class="play-photo" alt="' . $PLAY['TITLE'] . '">';
+                        $photoHtml = '<img src="' . "../" . h($PLAY['OPEN_PLAY_PHOTO']) . '" class="play-photo" alt="' . h($PLAY['TITLE']) . '">';
                     }
 
                     echo '<div class="col-md-6 col-lg-4">
                         <div class="card h-100">
                             ' . $photoHtml . '
                             <div class="card-body">
-                                <p class="small text-muted mb-1">' . $PLAY['SKILL_LEVEL'] . '</p>
-                                <h4 class="h5 mb-1">' . $PLAY['TITLE'] . '</h4>
-                                <p class="mb-3">' . $VENUE['COURT_NAME'] . '<br><span class="small text-muted">' . $VENUE['LOCATION'] . '</span></p>
+                                <p class="small text-muted mb-1">' . h($PLAY['SKILL_LEVEL']) . '</p>
+                                <h4 class="h5 mb-1">' . h($PLAY['TITLE']) . '</h4>
+                                <p class="mb-3">' . h($VENUE['COURT_NAME']) . '<br><span class="small text-muted">' . h($VENUE['LOCATION']) . '</span></p>
                                 <div class="d-flex justify-content-between mb-2">
-                                    <span>' . $PLAY['START_TIME'] . ' - ' . $PLAY['END_TIME'] . '</span>
-                                    <span class="fw-bold">P' . $PLAY['FEE'] . ' / slot</span>
+                                    <span>' . h($PLAY['START_TIME']) . ' - ' . h($PLAY['END_TIME']) . '</span>
+                                    <span class="fw-bold">P' . h($PLAY['FEE']) . ' / slot</span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <span class="badge bg-success">' . $slotsleft . ' of ' . $PLAY['MAX_PLAYERS'] . ' slots left</span>
-                                    <button class="btn btn-link btn-sm p-0" type="button" data-bs-toggle="collapse" data-bs-target="#roster' . $openplayid . '">See players</button>
+                                    <span class="badge bg-success">' . h($slotsleft) . ' of ' . h($PLAY['MAX_PLAYERS']) . ' slots left</span>
+                                    <button class="btn btn-link btn-sm p-0" type="button" data-bs-toggle="collapse" data-bs-target="#roster' . h($openplayid) . '">See players</button>
                                 </div>
-                                <ul class="collapse roster mt-2" id="roster' . $openplayid . '">' . $roster . '</ul>
+                                <ul class="collapse roster mt-2" id="roster' . h($openplayid) . '">' . $roster . '</ul>
                             </div>
                             <div class="card-footer bg-white border-0 pt-0 pb-3">' . $action . '</div>
                         </div>
@@ -402,7 +391,7 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
                 <div class="row g-2 align-items-end">
                     <div class="col-md-4">
                         <label for="keyword" class="form-label">Court name</label>
-                        <input type="text" id="keyword" name="keyword" class="form-control" value="<?php echo $keyword; ?>" placeholder="Any court">
+                        <input type="text" id="keyword" name="keyword" class="form-control" value="<?php echo h($keyword); ?>" placeholder="Any court">
                     </div>
                     <div class="col-md-3">
                         <label for="location" class="form-label">Location</label>
@@ -414,14 +403,14 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
                                     if ($PLACE['LOCATION'] == $location) {
                                         $selected = "selected";
                                     }
-                                    echo '<option value="' . $PLACE['LOCATION'] . '" ' . $selected . '>' . $PLACE['LOCATION'] . '</option>';
+                                    echo '<option value="' . h($PLACE['LOCATION']) . '" ' . $selected . '>' . h($PLACE['LOCATION']) . '</option>';
                                 }
                             ?>
                         </select>
                     </div>
                     <div class="col-md-3">
                         <label for="bookdate" class="form-label">Date</label>
-                        <input type="date" id="bookdate" name="bookdate" class="form-control" value="<?php echo $bookdate; ?>" min="<?php echo $today; ?>">
+                        <input type="date" id="bookdate" name="bookdate" class="form-control" value="<?php echo h($bookdate); ?>" min="<?php echo h($today); ?>">
                     </div>
                     <div class="col-md-2">
                         <button type="submit" class="btn btn-primary w-100">Search</button>
@@ -431,7 +420,7 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
 
             <!-- Legend -->
             <p class="small text-muted mb-4">
-                Hours for <strong><?php echo $bookdate; ?></strong>:
+                Hours for <strong><?php echo h($bookdate); ?></strong>:
                 <span class="slot-key slot-open ms-2"></span> Available
                 <span class="slot-key slot-booked ms-3"></span> Booked
                 <span class="slot-key slot-closed ms-3"></span> Closed or past
@@ -450,7 +439,7 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
                         //show the manager's uploaded photo, or a plain "No photo yet" box
                         $photoHtml = '<div class="court-side-photo d-flex align-items-center justify-content-center text-muted small">No photo yet</div>';
                         if ($COURT['COURT_PHOTO'] != null) {
-                            $photoHtml = '<img src="' . "../" . $COURT['COURT_PHOTO'] . '" class="court-side-photo" alt="' . $COURT['COURT_NAME'] . '">';
+                            $photoHtml = '<img src="' . "../" . h($COURT['COURT_PHOTO']) . '" class="court-side-photo" alt="' . h($COURT['COURT_NAME']) . '">';
                         }
 
                         echo '<div class="card mb-4">
@@ -460,8 +449,8 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
                                 </div>
                                 <div class="col-md-8">
                                     <div class="card-body">
-                                        <h3 class="h4 mb-1">' . $COURT['COURT_NAME'] . '</h3>
-                                        <p class="text-muted mb-3">' . $COURT['LOCATION'] . ' &middot; P' . $COURT['PRICE_PER_HOUR'] . ' per hour</p>
+                                        <h3 class="h4 mb-1">' . h($COURT['COURT_NAME']) . '</h3>
+                                        <p class="text-muted mb-3">' . h($COURT['LOCATION']) . ' &middot; P' . h($COURT['PRICE_PER_HOUR']) . ' per hour</p>
                                         <div class="d-flex flex-wrap gap-2">';
 
                         //Show every hour from 6:00 AM to 9:00 PM for the chosen date
@@ -490,14 +479,16 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
 
                             //Is this hour already booked?
                             $sqlBooked = "SELECT COUNT(BOOKING_ID) AS booked FROM BOOKINGS
-                                          WHERE COURT_ID = '$courtid' AND BOOK_DATE = '$bookdate' AND BOOK_TIME = '$booktime' AND STATUS = 'Booked'";
-                            $ansBooked = sqlsrv_query($conn, $sqlBooked);
+                                          WHERE COURT_ID = ? AND BOOK_DATE = ? AND BOOK_TIME = ? AND STATUS = 'Booked'";
+                            $sqlBookedParams = [$courtid, $bookdate, $booktime];
+                            $ansBooked = db_query($sqlBooked, $sqlBookedParams);
                             $BookedArray = sqlsrv_fetch_array($ansBooked);
 
                             //Did the manager close this hour?
                             $sqlBlocked = "SELECT COUNT(BLOCK_ID) AS blocked FROM BLOCKED_HOURS
-                                           WHERE COURT_ID = '$courtid' AND BLOCK_DATE = '$bookdate' AND BLOCK_TIME = '$booktime'";
-                            $ansBlocked = sqlsrv_query($conn, $sqlBlocked);
+                                           WHERE COURT_ID = ? AND BLOCK_DATE = ? AND BLOCK_TIME = ?";
+                            $sqlBlockedParams = [$courtid, $bookdate, $booktime];
+                            $ansBlocked = db_query($sqlBlocked, $sqlBlockedParams);
                             $BlockedArray = sqlsrv_fetch_array($ansBlocked);
 
                             //Has this hour already passed today?
@@ -509,19 +500,19 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
                             }
 
                             if ($BookedArray['booked'] > 0) {
-                                echo '<span class="slot slot-booked">' . $shortlabel . '</span>';
+                                echo '<span class="slot slot-booked">' . h($shortlabel) . '</span>';
                             } else if ($BlockedArray['blocked'] > 0) {
-                                echo '<span class="slot slot-closed">' . $shortlabel . '</span>';
+                                echo '<span class="slot slot-closed">' . h($shortlabel) . '</span>';
                             } else if ($ispast == "yes") {
-                                echo '<span class="slot slot-closed">' . $shortlabel . '</span>';
+                                echo '<span class="slot slot-closed">' . h($shortlabel) . '</span>';
                             } else {
                                 //Available: clicking goes to the confirmation page
                                 echo '<form action="../catalog/book_confirm.php" method="POST">
                                         ' . $hidden . '
-                                        <input type="hidden" name="court" value="' . $courtid . '">
-                                        <input type="hidden" name="bookdate" value="' . $bookdate . '">
-                                        <input type="hidden" name="booktime" value="' . $booktime . '">
-                                        <button type="submit" class="slot slot-open">' . $shortlabel . '</button>
+                                        <input type="hidden" name="court" value="' . h($courtid) . '">
+                                        <input type="hidden" name="bookdate" value="' . h($bookdate) . '">
+                                        <input type="hidden" name="booktime" value="' . h($booktime) . '">
+                                        <button type="submit" class="slot slot-open">' . h($shortlabel) . '</button>
                                       </form>';
                             }
 
@@ -670,13 +661,14 @@ $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
                 </div>
                 <div class="col-md-7">
                     <form action="../contact.php" method="POST" class="row g-3">
+                        <?php echo csrf_field(); ?>
                         <div class="col-sm-6">
                             <label for="name" class="form-label">Name</label>
-                            <input type="text" id="name" name="name" class="form-control" value="<?php echo $player['FIRST_NAME'] . ' ' . $player['LAST_NAME']; ?>" required>
+                            <input type="text" id="name" name="name" class="form-control" value="<?php echo h($player['FIRST_NAME'] . ' ' . $player['LAST_NAME']); ?>" required>
                         </div>
                         <div class="col-sm-6">
                             <label for="contactemail" class="form-label">Email</label>
-                            <input type="email" id="contactemail" name="email" class="form-control" value="<?php echo $email; ?>" required>
+                            <input type="email" id="contactemail" name="email" class="form-control" value="<?php echo h($player['EMAIL']); ?>" required>
                         </div>
                         <div class="col-12">
                             <label for="message" class="form-label">Message</label>
