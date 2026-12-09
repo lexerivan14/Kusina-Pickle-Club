@@ -71,9 +71,6 @@ $sqlVenues = "SELECT * FROM COURTS ORDER BY COURT_NAME";
 $resultVenues = sqlsrv_query($conn, $sqlVenues);
 $sqlPlaces = "SELECT DISTINCT LOCATION FROM COURTS ORDER BY LOCATION";
 $resultPlaces = sqlsrv_query($conn, $sqlPlaces);
-
-//Photos from Unsplash (free to use under the Unsplash License)
-$heroPhoto  = "https://images.unsplash.com/photo-1693142517898-2f986215e412?auto=format&fit=crop&w=1200&q=80";
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -83,8 +80,8 @@ $heroPhoto  = "https://images.unsplash.com/photo-1693142517898-2f986215e412?auto
     <title>Kusina Pickle Club</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
-    <link rel="stylesheet" href="css/style.css?v=10">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+    <link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
 
@@ -107,18 +104,22 @@ $heroPhoto  = "https://images.unsplash.com/photo-1693142517898-2f986215e412?auto
     </nav>
 
     <!-- Hero -->
-    <header class="container py-5">
-        <div class="row g-5 align-items-center">
-            <div class="col-lg-6">
-                <h1 class="brand-title mb-4">Own the<br>kitchen.</h1>
+    <header class="container hero">
+        <div class="row g-4 align-items-end">
+            <div class="col-lg-7">
+                <h1 class="brand-title">Own the<br>kitchen.</h1>
+            </div>
+            <div class="col-lg-5">
                 <p class="lead text-muted mb-4">Kusina Pickle Club: open plays and court rentals in Dasmari&ntilde;as, Cavite.</p>
                 <a href="#openplays" class="btn btn-primary btn-lg px-4">Find a game</a>
                 <a href="#courts" class="btn btn-outline-primary btn-lg px-4 ms-2">Book a court</a>
             </div>
-            <div class="col-lg-6">
-                <img src="<?php echo $heroPhoto; ?>" class="hero-photo" alt="Player holding a pickleball paddle and ball on a court">
-            </div>
         </div>
+        <!-- Court plan: the yellow zones are the kitchens -->
+        <figure class="court-figure">
+            <img src="img/court.svg" class="court-plan" alt="Top view of a pickleball court with both kitchens shaded yellow">
+            <figcaption>The kitchen is the 7-foot zone on each side of the net. No volleys inside it.</figcaption>
+        </figure>
     </header>
 
     <!-- ===== OPEN PLAYS ===== -->

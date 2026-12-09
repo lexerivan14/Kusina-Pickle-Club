@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 0 444 220" role="img" aria-labelledby="t">
+  <title id="t">Top view of a pickleball court with both kitchens shaded</title>
+  <!-- Court drawn to scale: 10 units = 1 foot (44 ft x 20 ft) -->
+  <rect x="20" y="10" width="440" height="200" fill="#2B6A9B"/>
+  <!-- The two kitchens: 7 ft on each side of the net -->
+  <rect x="170" y="10" width="140" height="200" fill="#DDF247"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="2.5">
+    <rect x="20" y="10" width="440" height="200"/>
+    <line x1="170" y1="10" x2="170" y2="210"/>
+    <line x1="310" y1="10" x2="310" y2="210"/>
+    <line x1="20" y1="110" x2="170" y2="110"/>
+    <line x1="310" y1="110" x2="460" y2="110"/>
+  </g>
+  <!-- Net and posts -->
+  <line x1="240" y1="3" x2="240" y2="217" stroke="#14202B" stroke-width="3"/>
+  <circle cx="240" cy="3" r="3" fill="#14202B"/>
+  <circle cx="240" cy="217" r="3" fill="#14202B"/>
+</svg>

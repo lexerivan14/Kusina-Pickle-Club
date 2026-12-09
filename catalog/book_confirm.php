@@ -70,8 +70,8 @@ $COURT = sqlsrv_fetch_array($result);
     <title>Confirm Booking - Kusina Pickle Club</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
-    <link rel="stylesheet" href="../css/style.css?v=10">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+    <link rel="stylesheet" href="../css/style.css?v=12">
 </head>
 <body>
 
