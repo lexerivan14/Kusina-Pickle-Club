@@ -1,0 +1,2 @@
+# Local secrets (manager password hash)
+includes/config.local.php

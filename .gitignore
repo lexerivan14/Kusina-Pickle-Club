@@ -1,2 +1,30 @@
-# Local secrets (manager password hash)
-includes/config.local.php
+# dependencies
+/node_modules
+
+# testing
+/coverage
+/test-results
+/playwright-report
+
+# next.js
+/.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+
+# env files (commit only .env.example)
+.env*
+!.env.example
+
+# supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# vercel
+.vercel
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
