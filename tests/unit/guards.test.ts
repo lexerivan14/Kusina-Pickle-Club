@@ -7,6 +7,8 @@ const client = {
   from: () => ({ select: () => ({ eq: () => ({ single }) }) }),
 };
 
+// connection() only works inside a request.
+vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => client }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {

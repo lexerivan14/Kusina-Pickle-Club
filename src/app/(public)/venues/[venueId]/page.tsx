@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -8,6 +9,7 @@ import { cardClass, mutedClass, PageHeading } from "@/components/ui";
 
 async function Courts({ params }: { params: PageProps<"/venues/[venueId]">["params"] }) {
   const { venueId } = await params;
+  await connection();
   const supabase = await createClient();
   const [venue, courts] = await Promise.all([getVenue(supabase, venueId), listCourts(supabase, venueId)]);
   if (!venue) notFound();
