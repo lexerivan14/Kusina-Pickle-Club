@@ -3,12 +3,12 @@ import { isProtectedPath } from "@/lib/auth/routes";
 import { safeNextPath } from "@/lib/auth/redirect";
 
 describe("isProtectedPath", () => {
-  it.each(["/dashboard", "/bookings", "/receipts", "/admin", "/admin/courts", "/bookings/123"])(
+  it.each(["/dashboard", "/bookings", "/receipts", "/receipts/abc", "/profile", "/admin", "/admin/courts", "/bookings/123"])(
     "protects %s",
     (p) => expect(isProtectedPath(p)).toBe(true),
   );
 
-  it.each(["/", "/login", "/signup", "/courts", "/open-play", "/administrator", "/dashboards"])(
+  it.each(["/", "/login", "/signup", "/courts", "/venues", "/open-play", "/open-play/abc", "/contact", "/administrator", "/dashboards"])(
     "leaves %s public",
     (p) => expect(isProtectedPath(p)).toBe(false),
   );
