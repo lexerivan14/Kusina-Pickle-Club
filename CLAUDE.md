@@ -30,7 +30,8 @@ Pickleball court rentals and Open Play sessions. Next.js (App Router, TypeScript
 - Reservations are `tstzrange` half-open `[start, end)`. Timezone `Asia/Manila`.
 - Overlap is blocked by EXCLUDE constraints plus a per-court row lock in RPCs.
 - Writes to bookings, registrations, blocks and receipts go only through `SECURITY DEFINER` RPCs with `set search_path = ''`.
-- RLS on every table. Admin check: `public.is_admin()` reading `user_roles`.
+- RLS on every table. Admin check: `public.is_admin()` reading `profiles.role`. A trigger blocks non-admins from changing `role`.
+- DB tests: `npm test` runs migration + RLS checks in-process (PGlite); `npm run db:test` (pgTAP) needs Docker.
 - Never commit secrets. `.env.local` only; `service_role` key never reaches the browser.
 
 ## Build phases
