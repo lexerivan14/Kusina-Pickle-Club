@@ -50,7 +50,7 @@ afterAll(async () => {
 const ids = (r: { rows: unknown[] }) => (r.rows as { id: string }[]).map((x) => x.id);
 
 describe("schema", () => {
-  it("enables RLS on all 7 tables", async () => {
+  it("enables RLS on all 11 tables", async () => {
     const r = await db.query<{ relname: string; relrowsecurity: boolean }>(
       `select relname, relrowsecurity from pg_class
        where relnamespace = 'public'::regnamespace and relkind = 'r'
@@ -58,12 +58,16 @@ describe("schema", () => {
     );
     expect(r.rows.map((x) => x.relname)).toEqual([
       "bookings",
+      "contact_messages",
       "court_blocks",
+      "court_hours",
+      "court_photos",
       "courts",
       "open_play_entries",
       "open_plays",
       "profiles",
       "receipts",
+      "venues",
     ]);
     expect(r.rows.every((x) => x.relrowsecurity)).toBe(true);
   });

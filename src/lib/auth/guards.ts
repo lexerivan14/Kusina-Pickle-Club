@@ -30,3 +30,12 @@ export async function requireAdmin() {
   if (user.role !== "admin") redirect("/dashboard");
   return user;
 }
+
+// For public pages that tweak their UI when signed in. Never redirects.
+// Reads the session cookie, so callers must render behind <Suspense>.
+export async function getOptionalUser() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const sub = data?.claims?.sub;
+  return { id: sub ?? null, supabase };
+}

@@ -4,8 +4,12 @@ import type { Role } from "@/lib/auth/schemas";
 
 const playerLinks = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/venues", label: "Courts" },
+  { href: "/open-play", label: "Open Play" },
   { href: "/bookings", label: "Bookings" },
   { href: "/receipts", label: "Receipts" },
+  { href: "/profile", label: "Profile" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export function AppShell({

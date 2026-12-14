@@ -1,0 +1,44 @@
+import { expect, type Page } from "@playwright/test";
+
+export const PASSWORD = "E2ePass123!";
+
+export function uniqueEmail(tag: string) {
+  return `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@kusinapickle.test`;
+}
+
+export async function register(page: Page, name = "E2E Player", email = uniqueEmail("p")) {
+  await page.goto("/signup");
+  await page.getByLabel("Full name").fill(name);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  return email;
+}
+
+export async function login(page: Page, email: string, password = PASSWORD) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+}
+
+export async function logout(page: Page) {
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL(/\/login/);
+}
+
+/** Books the last free slot two days out on Court 3. Returns to /bookings. */
+export async function bookCourt(page: Page) {
+  await page.goto("/venues");
+  await page.getByRole("link", { name: /view courts/i }).first().click();
+  await page.getByRole("link", { name: /Court 3/ }).first().click();
+  const day = new Date(Date.now() + 2 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+  await page.goto(page.url().split("?")[0] + `?date=${day}`);
+  const free = page.getByTestId("busy-grid").locator('button[data-slot-status="free"]');
+  await expect(free.first()).toBeVisible();
+  await free.last().click();
+  await page.getByRole("button", { name: "Confirm booking" }).click();
+  await expect(page).toHaveURL(/\/bookings/);
+}

@@ -4,13 +4,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { signInSchema, signUpSchema } from "@/lib/auth/schemas";
+import { formText as text, type ActionState } from "@/lib/actions";
 
-export type AuthState = { error?: string; message?: string };
-
-const text = (formData: FormData, key: string) => {
-  const v = formData.get(key);
-  return typeof v === "string" ? v : "";
-};
+export type AuthState = ActionState;
 
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const parsed = signInSchema.safeParse({

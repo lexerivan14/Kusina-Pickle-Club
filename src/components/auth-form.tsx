@@ -3,9 +3,8 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { signIn, signUp, type AuthState } from "@/actions/auth";
+import { buttonClass, inputClass } from "@/components/ui";
 
-const inputClass =
-  "w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm dark:border-zinc-700";
 
 export function AuthForm({ mode, next }: { mode: "login" | "signup"; next: string }) {
   const isLogin = mode === "login";
@@ -50,7 +49,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next: strin
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+        className={buttonClass}
       >
         {pending ? "Please wait…" : isLogin ? "Log in" : "Sign up"}
       </button>
