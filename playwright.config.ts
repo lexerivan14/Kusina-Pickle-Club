@@ -8,6 +8,9 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
   workers: 1,
+  // Dev-server compiles and a hosted Supabase round trip can exceed the 5s default.
+  expect: { timeout: 15_000 },
+  timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
   use: {

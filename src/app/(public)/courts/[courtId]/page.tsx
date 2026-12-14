@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOptionalUser } from "@/lib/auth/guards";
@@ -18,6 +19,7 @@ async function CourtContent({
 }: Pick<PageProps<"/courts/[courtId]">, "params" | "searchParams">) {
   const { courtId } = await params;
   const { date } = await searchParams;
+  await connection(); // "now" must be read per request, not at prerender
   const now = new Date();
   const today = manilaDate(now);
   const days = Array.from({ length: HORIZON_DAYS }, (_, i) => manilaDate(new Date(now.getTime() + i * DAY_MS)));

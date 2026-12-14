@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { listOpenPlays } from "@/lib/data";
@@ -7,6 +8,7 @@ import { cardClass, ghostButtonClass, mutedClass, PageHeading } from "@/componen
 import { LiveRefresh } from "@/components/live-refresh";
 
 async function Sessions() {
+  await connection(); // "now" must be read per request, not at prerender
   const plays = await listOpenPlays(await createClient(), new Date().toISOString());
   if (plays.length === 0) return <p className={mutedClass}>No upcoming Open Play sessions.</p>;
   return (
