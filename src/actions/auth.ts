@@ -38,7 +38,11 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     password,
     options: { data: { full_name: fullName } },
   });
-  if (error) return { error: "Could not create the account. Try a different email." };
+  if (error) {
+    // Server log only: the browser gets a generic message.
+    console.error("signUp failed:", error.code ?? error.status, error.message);
+    return { error: "Could not create the account. Try a different email." };
+  }
   if (!data.session) return { message: "Check your email to confirm your account." };
 
   redirect(safeNextPath(text(formData, "next")));

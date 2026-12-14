@@ -17,7 +17,8 @@ test("login rejects a wrong password", async ({ page }) => {
   await page.getByLabel("Email").fill("nobody@kusinapickle.test");
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("alert")).toContainText("Invalid email or password");
+  // Next injects its own role=alert route announcer, so filter by text.
+  await expect(page.getByRole("alert").filter({ hasText: "Invalid email or password" })).toBeVisible();
 });
 
 test("profile name can be updated", async ({ page }) => {

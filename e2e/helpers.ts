@@ -2,8 +2,12 @@ import { expect, type Page } from "@playwright/test";
 
 export const PASSWORD = "E2ePass123!";
 
+// Local Supabase accepts any domain. A hosted project may reject domains with no
+// mail server (like .test): set E2E_EMAIL_DOMAIN to one that has MX records.
+const EMAIL_DOMAIN = process.env.E2E_EMAIL_DOMAIN ?? "kusinapickle.test";
+
 export function uniqueEmail(tag: string) {
-  return `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@kusinapickle.test`;
+  return `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@${EMAIL_DOMAIN}`;
 }
 
 export async function register(page: Page, name = "E2E Player", email = uniqueEmail("p")) {
@@ -29,13 +33,28 @@ export async function logout(page: Page) {
   await expect(page).toHaveURL(/\/login/);
 }
 
-/** Books the last free slot two days out on Court 3. Returns to /bookings. */
-export async function bookCourt(page: Page) {
+/** Opens a court page from the venue list, optionally on a given Manila day. */
+export async function openCourt(page: Page, courtName: RegExp, day?: string) {
   await page.goto("/venues");
   await page.getByRole("link", { name: /view courts/i }).first().click();
-  await page.getByRole("link", { name: /Court 3/ }).first().click();
-  const day = new Date(Date.now() + 2 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
-  await page.goto(page.url().split("?")[0] + `?date=${day}`);
+  await page.getByRole("link", { name: courtName }).first().click();
+  await page.waitForURL(/\/courts\//); // wait for navigation before reading the URL
+  if (day) {
+    const url = new URL(page.url());
+    url.searchParams.set("date", day);
+    await page.goto(url.toString());
+  }
+  await expect(page.getByTestId("busy-grid")).toBeVisible();
+}
+
+/** Manila calendar date `days` from now. */
+export function manilaDayAhead(days: number) {
+  return new Date(Date.now() + days * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+}
+
+/** Books the last free slot two days out on Court 3. Ends on /bookings. */
+export async function bookCourt(page: Page) {
+  await openCourt(page, /Court 3/, manilaDayAhead(2));
   const free = page.getByTestId("busy-grid").locator('button[data-slot-status="free"]');
   await expect(free.first()).toBeVisible();
   await free.last().click();

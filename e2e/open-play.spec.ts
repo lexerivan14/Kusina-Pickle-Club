@@ -23,8 +23,7 @@ test("slot choices are limited to 1-4", async ({ page }) => {
   await register(page);
   await page.goto("/open-play");
   await page.getByRole("link", { name: "Evening Open Play" }).click();
-  const values = await page.getByLabel("Slots").locator("option").allInnerTexts();
-  expect(values).toEqual(["1", "2", "3", "4"]);
+  await expect(page.getByLabel("Slots").locator("option")).toHaveText(["1", "2", "3", "4"]);
 });
 
 test("anonymous visitors can read an Open Play but are asked to log in", async ({ page }) => {
