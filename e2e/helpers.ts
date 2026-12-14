@@ -2,8 +2,12 @@ import { expect, type Page } from "@playwright/test";
 
 export const PASSWORD = "E2ePass123!";
 
+// Local Supabase accepts any domain. A hosted project may reject domains with no
+// mail server (like .test): set E2E_EMAIL_DOMAIN to one that has MX records.
+const EMAIL_DOMAIN = process.env.E2E_EMAIL_DOMAIN ?? "kusinapickle.test";
+
 export function uniqueEmail(tag: string) {
-  return `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@kusinapickle.test`;
+  return `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@${EMAIL_DOMAIN}`;
 }
 
 export async function register(page: Page, name = "E2E Player", email = uniqueEmail("p")) {
