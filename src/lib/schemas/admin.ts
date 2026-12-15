@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { toManilaDate } from "@/lib/time";
 
-export const COURT_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const COURT_PHOTO_MAX_BYTES = 4 * 1024 * 1024;
 export const COURT_PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 export const NOTE_MAX = 500;
 
@@ -61,7 +61,7 @@ export const courtPhotoOrderSchema = z.object({
 
 export const courtPhotoFileSchema = z.object({
   type: z.enum(COURT_PHOTO_TYPES, "Use a PNG, JPEG or WebP image."),
-  size: z.number().min(1, "Choose an image.").max(COURT_PHOTO_MAX_BYTES, "Image must be 5 MB or smaller."),
+  size: z.number().min(1, "Choose an image.").max(COURT_PHOTO_MAX_BYTES, "Image must be 4 MB or smaller."),
 });
 
 export const bookingDecisionSchema = z

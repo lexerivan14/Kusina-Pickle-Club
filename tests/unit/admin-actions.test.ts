@@ -147,10 +147,10 @@ describe("admin actions", () => {
     expect(upload).not.toHaveBeenCalled();
   });
 
-  it("uploadCourtPhoto rejects files over 5 MB", async () => {
-    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "a.png", { type: "image/png" });
+  it("uploadCourtPhoto rejects files over 4 MB", async () => {
+    const big = new File([new Uint8Array(4 * 1024 * 1024 + 1)], "a.png", { type: "image/png" });
     const r = await uploadCourtPhoto({}, form({ courtId: uuid, photo: big }));
-    expect(r.error).toMatch(/5 MB/);
+    expect(r.error).toMatch(/4 MB/);
     expect(upload).not.toHaveBeenCalled();
   });
 
