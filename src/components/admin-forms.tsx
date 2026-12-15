@@ -53,28 +53,28 @@ export function HoursEditor({ hours }: { hours: CourtHours[] }) {
     <table data-testid="hours-editor" className="w-full text-left text-sm">
       <thead>
         <tr>
-          <th className="py-1 font-medium">Day</th>
-          <th className="py-1 font-medium">Open</th>
-          <th className="py-1 font-medium">Close</th>
-          <th className="py-1 font-medium">Closed</th>
+          <th className="py-2 pr-3 text-[13px] font-medium text-muted-foreground">Day</th>
+          <th className="py-2 pr-3 text-[13px] font-medium text-muted-foreground">Open</th>
+          <th className="py-2 pr-3 text-[13px] font-medium text-muted-foreground">Close</th>
+          <th className="py-2 pr-3 text-[13px] font-medium text-muted-foreground">Closed</th>
         </tr>
       </thead>
       <tbody>
         {WEEKDAYS.map((day, d) => {
           const h = byDay.get(d);
           return (
-            <tr key={day}>
-              <th scope="row" className="py-1 font-normal">
+            <tr key={day} className="border-t border-border">
+              <th scope="row" className="py-2 pr-3 font-normal">
                 {day}
               </th>
-              <td>
+              <td className="py-2 pr-3">
                 <input type="time" name={`open_${d}`} aria-label={`Open ${day}`} defaultValue={hhmm(h?.open_time ?? "06:00")} required className={inputClass} />
               </td>
-              <td>
+              <td className="py-2 pr-3">
                 <input type="time" name={`close_${d}`} aria-label={`Close ${day}`} defaultValue={hhmm(h?.close_time ?? "22:00")} required className={inputClass} />
               </td>
-              <td>
-                <input type="checkbox" name={`closed_${d}`} aria-label={`Closed ${day}`} defaultChecked={h?.is_closed} />
+              <td className="py-2">
+                <input type="checkbox" name={`closed_${d}`} aria-label={`Closed ${day}`} defaultChecked={h?.is_closed} className="size-5 accent-primary" />
               </td>
             </tr>
           );
