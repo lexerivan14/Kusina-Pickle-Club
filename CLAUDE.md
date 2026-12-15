@@ -23,6 +23,7 @@ Pickleball court rentals and Open Play sessions. Next.js (App Router, TypeScript
 
 ## Frontend stack
 - Tailwind CSS 4 + shadcn/ui (components copied into `src/components/ui/`) + lucide-react icons. Install at the start of Phase 3.
+- Before building any page or UI component, invoke the `ecc:taste` skill for design direction and follow it.
 - Port the "minimal court" look from `legacy/css/style.css` into Tailwind theme variables.
 
 ## Next.js 16 notes
