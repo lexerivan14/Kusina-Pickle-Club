@@ -8,7 +8,8 @@ import { joinOpenPlay, leaveOpenPlay } from "@/actions/open-play";
 import { ActionForm } from "@/components/action-form";
 import { ListSkeleton } from "@/components/skeletons";
 import { LiveRefresh } from "@/components/live-refresh";
-import { cardClass, inputClass, mutedClass, PageHeading, linkClass } from "@/components/ui";
+import { OpenPlayJoin } from "@/components/open-play-join";
+import { cardClass, mutedClass, PageHeading, linkClass } from "@/components/ui";
 import { MAX_OPEN_PLAY_SLOTS } from "@/lib/schemas/player";
 
 async function Detail({ params }: { params: PageProps<"/open-play/[id]">["params"] }) {
@@ -58,16 +59,7 @@ async function Detail({ params }: { params: PageProps<"/open-play/[id]">["params
           <p className={mutedClass}>This session is full.</p>
         ) : (
           <ActionForm action={joinOpenPlay} fields={{ openPlayId: play.id }} label="Join Open Play">
-            <label className="flex flex-col gap-1 text-sm">
-              Slots
-              <select name="slots" defaultValue="1" className={inputClass}>
-                {Array.from({ length: maxSlots }, (_, n) => n + 1).map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <OpenPlayJoin maxSlots={maxSlots} fee={Number(play.fee)} taken={taken} max={play.max_players} />
           </ActionForm>
         )}
       </section>

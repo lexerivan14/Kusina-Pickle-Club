@@ -8,7 +8,7 @@ export function BookingItem({ booking, now }: { booking: BookingRow; now: Date }
   const start = new Date(booking.start_time);
   const cancellable = ["pending", "approved"].includes(booking.status) && start > now;
   return (
-    <li data-testid="booking-row" className={`${cardClass} flex flex-wrap items-center justify-between gap-3`}>
+    <li data-testid="booking-row" data-status={booking.status} className={`${cardClass} flex flex-wrap items-center justify-between gap-3`}>
       <div>
         <p className="font-medium">{booking.courts?.name ?? "Court"}</p>
         <p className={mutedClass}>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import { Loader2 } from "lucide-react";
+import { useResultToast } from "@/components/toast";
 import type { ActionState } from "@/lib/actions";
 import { buttonClass, FormMessage, ghostButtonClass } from "@/components/ui";
 
@@ -16,6 +18,7 @@ type Props = {
 // One form shell for every "post hidden ids (+ optional inputs), show the result" action.
 export function ActionForm({ action, fields = {}, label, variant = "primary", children, className }: Props) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(action, {});
+  useResultToast(state);
   return (
     <form action={formAction} className={className ?? "flex flex-col gap-3"}>
       {Object.entries(fields).map(([name, value]) => (
@@ -23,7 +26,8 @@ export function ActionForm({ action, fields = {}, label, variant = "primary", ch
       ))}
       {children}
       <button type="submit" disabled={pending} className={variant === "ghost" ? ghostButtonClass : buttonClass}>
-        {pending ? "Please wait…" : label}
+        {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
+        {label}
       </button>
       <FormMessage error={state.error} message={state.message} />
     </form>

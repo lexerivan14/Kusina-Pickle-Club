@@ -5,7 +5,8 @@ import { listMyBookings } from "@/lib/data";
 import { BookingItem } from "@/components/booking-row";
 import { ListSkeleton } from "@/components/skeletons";
 import { LiveRefresh } from "@/components/live-refresh";
-import { mutedClass, PageHeading, linkClass } from "@/components/ui";
+import { mutedClass, PageHeading, linkClass, statusCounts } from "@/components/ui";
+import { StatusTabs } from "@/components/ui/segmented";
 
 async function Bookings() {
   const { id, supabase } = await requireUser();
@@ -21,11 +22,13 @@ async function Bookings() {
           </Link>
         </p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {bookings.map((b) => (
-            <BookingItem key={b.id} booking={b} now={now} />
-          ))}
-        </ul>
+        <StatusTabs counts={statusCounts(bookings)}>
+          <ul className="flex flex-col gap-3">
+            {bookings.map((b) => (
+              <BookingItem key={b.id} booking={b} now={now} />
+            ))}
+          </ul>
+        </StatusTabs>
       )}
       <LiveRefresh seconds={15} />
     </>

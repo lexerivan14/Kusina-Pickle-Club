@@ -20,7 +20,7 @@ async function ReceiptView({ params }: { params: PageProps<"/receipts/[id]">["pa
       <div className="no-print mb-4">
         <PrintButton />
       </div>
-      <article data-testid="receipt" className="receipt rounded-lg border border-border p-6">
+      <article data-testid="receipt" className="receipt rounded-lg border border-border bg-card p-6">
         <h1 className="text-2xl font-semibold tracking-tight">Receipt</h1>
         <p className={mutedClass}>Kusina Pickle Club</p>
         <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
