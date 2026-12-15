@@ -42,7 +42,7 @@ async function Venues() {
               )}
               {v.description && <p className="text-[15px] text-muted-foreground">{v.description}</p>}
               <span className="mt-auto inline-flex items-center gap-1.5 pt-3 text-[15px] font-medium text-primary">
-                See the courts
+                View courts
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </span>
             </div>

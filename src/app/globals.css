@@ -45,6 +45,39 @@
   --radius-lg: 12px;
   --font-sans: var(--font-barlow), ui-sans-serif, sans-serif;
   --font-display: var(--font-barlow-semi), var(--font-barlow), ui-sans-serif, sans-serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+
+  /* Court Alabaster & Forest: the home page palette. */
+  --color-alabaster: #fafafa;
+  --color-inset: #f4f4f5;
+  --color-hairline: #e4e4e7;
+  --color-hairline-strong: #a1a1aa;
+  --color-charcoal: #18181b;
+  --color-ash: #71717a;
+  --color-court: #15803d;
+  --color-court-hover: #166534;
+  --color-court-tint: #f0fdf4;
+  --color-court-line: #bbf7d0;
+  --color-optic: #fef9c3;
+  --color-optic-ink: #854d0e;
+
+  --animate-rise: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-deal: deal 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-serve: serve 1.6s ease-in-out infinite;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+/* Fanned cards slide up from the stack into their spot. */
+@keyframes deal {
+  from { opacity: 0; transform: translateY(40px) rotate(0deg); }
+}
+
+@keyframes serve {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
 }
 
 body {
@@ -60,13 +93,16 @@ body {
   color: var(--ink);
 }
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-barlow-semi), var(--font-barlow), sans-serif;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
-  text-wrap: balance;
+/* In the base layer so a utility such as font-serif can override it. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-barlow-semi), var(--font-barlow), sans-serif;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
 }
 
 :focus-visible {
