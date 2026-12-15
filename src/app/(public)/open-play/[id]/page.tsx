@@ -29,6 +29,10 @@ async function Detail({ params }: { params: PageProps<"/open-play/[id]">["params
         {formatManila(new Date(play.start_time))} · {play.courts?.name} · {formatPeso(play.fee)}/slot
       </PageHeading>
 
+      {play.image_url && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={play.image_url} alt={play.title} className="mb-4 aspect-video w-full rounded-md object-cover" />
+      )}
       <p className="mb-4 text-sm">
         Spots left: <strong data-testid="spots-left">{left}</strong> of {play.max_players}
       </p>

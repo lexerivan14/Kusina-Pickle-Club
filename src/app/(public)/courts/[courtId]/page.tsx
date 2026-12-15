@@ -51,7 +51,9 @@ async function CourtContent({
       : [];
 
   const gallery = [
-    ...(court.image_url ? [{ id: "main", url: court.image_url, alt: court.name }] : []),
+    ...(court.image_url && !photos.some((p) => p.url === court.image_url)
+      ? [{ id: "main", url: court.image_url, alt: court.name }]
+      : []),
     ...photos,
   ];
   const bookable = court.status === "active";

@@ -12,6 +12,17 @@ const MESSAGES: Record<string, string> = {
   not_enough_spots: "Not enough spots left for that many slots.",
   already_joined: "You already joined this Open Play.",
   invalid_message: "Check your message and try again.",
+  not_pending: "This booking was already decided.",
+  note_required: "Add a note with the reason for rejecting.",
+  block_conflict: "That window overlaps a booking, Open Play or another block.",
+  invalid_range: "End must be after the start.",
+  invalid_capacity: "Capacity must be at least 1.",
+  invalid_fee: "The fee cannot be negative.",
+  invalid_title: "Enter a title.",
+  capacity_below_joined: "Capacity cannot be lower than the slots already reserved.",
+  court_in_use: "This court has upcoming bookings or Open Play, or booking history. Cancel those first or set it to maintenance.",
+  invalid_photos: "The photo list is out of date. Reload and try again.",
+  not_found: "That record no longer exists.",
   "not allowed": "You can't do that.",
 };
 

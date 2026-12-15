@@ -27,6 +27,7 @@ export type OpenPlay = {
   max_players: number;
   fee: number | string;
   status: "open" | "closed" | "cancelled";
+  image_url?: string | null;
   courts: { name: string } | null;
 };
 
@@ -57,3 +58,28 @@ export type ReceiptRow = {
   bookings: BookingRow | null;
   open_play_entries: EntryRow | null;
 };
+
+export type AdminBooking = BookingRow & {
+  court_id: string;
+  admin_note: string | null;
+  profiles: { full_name: string; email: string } | null;
+};
+
+export type AdminBlock = {
+  id: string;
+  court_id: string;
+  start_time: string;
+  end_time: string;
+  reason: string | null;
+  courts: { name: string } | null;
+};
+export type AdminPlayer = { id: string; full_name: string; email: string; role: "player" | "admin"; created_at: string };
+export type ContactMessage = {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  status: "new" | "read";
+  created_at: string;
+};
+export type AdminCourtPhoto = CourtPhoto & { sort_order: number };
