@@ -1,6 +1,6 @@
-import Link from "next/link";
+import { NavLinks, type NavItem } from "@/components/nav-links";
 
-const LINKS = [
+const LINKS: NavItem[] = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/bookings", label: "Bookings" },
   { href: "/admin/courts", label: "Courts" },
@@ -12,12 +12,9 @@ const LINKS = [
 
 export function AdminNav() {
   return (
-    <nav aria-label="Admin" className="mb-8 flex flex-wrap gap-2 border-b border-zinc-200 pb-3 text-sm dark:border-zinc-800">
-      {LINKS.map((l) => (
-        <Link key={l.href} href={l.href} className="rounded-md px-2 py-1 hover:bg-zinc-100 dark:hover:bg-zinc-900">
-          {l.label}
-        </Link>
-      ))}
+    <nav aria-label="Admin" className="no-print mb-10 overflow-x-auto border-b border-border">
+      <p className="mb-1 text-[13px] font-medium text-muted-foreground">Admin</p>
+      <NavLinks items={LINKS} className="-ml-3" />
     </nav>
   );
 }

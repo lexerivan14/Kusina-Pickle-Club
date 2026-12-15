@@ -3,8 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { signIn, signUp, type AuthState } from "@/actions/auth";
-import { buttonClass, inputClass } from "@/components/ui";
-
+import { Button, FormMessage, Input, Label } from "@/components/ui";
 
 export function AuthForm({ mode, next }: { mode: "login" | "signup"; next: string }) {
   const isLogin = mode === "login";
@@ -14,48 +13,43 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next: strin
   );
 
   return (
-    <form action={action} className="flex w-full max-w-sm flex-col gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {isLogin ? "Log in" : "Create account"}
-      </h1>
+    <form action={action} className="flex w-full max-w-sm flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <h1 className="text-3xl font-semibold">{isLogin ? "Log in" : "Create an account"}</h1>
+        <p className="text-[15px] text-muted-foreground">
+          {isLogin ? "Book courts and track your requests." : "One account books courts and Open Play slots."}
+        </p>
+      </div>
       <input type="hidden" name="next" value={next} />
       {!isLogin && (
-        <label className="flex flex-col gap-1 text-sm">
-          Full name
-          <input name="fullName" autoComplete="name" required className={inputClass} />
-        </label>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="fullName">Full name</Label>
+          <Input id="fullName" name="fullName" autoComplete="name" required />
+        </div>
       )}
-      <label className="flex flex-col gap-1 text-sm">
-        Email
-        <input name="email" type="email" autoComplete="email" required className={inputClass} />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Password
-        <input
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="email">Email</Label>
+        <Input id="email" name="email" type="email" autoComplete="email" required />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="password">Password</Label>
+        <Input
+          id="password"
           name="password"
           type="password"
           autoComplete={isLogin ? "current-password" : "new-password"}
           minLength={isLogin ? undefined : 8}
           required
-          className={inputClass}
         />
-      </label>
-      {state.error && (
-        <p role="alert" className="text-sm text-red-600">
-          {state.error}
-        </p>
-      )}
-      {state.message && <p className="text-sm text-green-700">{state.message}</p>}
-      <button
-        type="submit"
-        disabled={pending}
-        className={buttonClass}
-      >
+        {!isLogin && <p className="text-sm text-muted-foreground">At least 8 characters.</p>}
+      </div>
+      <FormMessage error={state.error} message={state.message} />
+      <Button type="submit" disabled={pending}>
         {pending ? "Please wait…" : isLogin ? "Log in" : "Sign up"}
-      </button>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      </Button>
+      <p className="text-sm text-muted-foreground">
         {isLogin ? "No account? " : "Already have an account? "}
-        <Link href={isLogin ? "/signup" : "/login"} className="underline">
+        <Link href={isLogin ? "/signup" : "/login"} className="font-medium text-primary underline-offset-4 hover:underline">
           {isLogin ? "Sign up" : "Log in"}
         </Link>
       </p>

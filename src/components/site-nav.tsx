@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { getOptionalUser } from "@/lib/auth/guards";
+import { Logo } from "@/components/brand";
+import { MobileMenu, NavLinks, type NavItem } from "@/components/nav-links";
+import { buttonVariants } from "@/components/ui/button";
 
-const links = [
+const links: NavItem[] = [
   { href: "/venues", label: "Courts" },
   { href: "/open-play", label: "Open Play" },
   { href: "/contact", label: "Contact" },
@@ -10,13 +13,18 @@ const links = [
 export async function AccountLink() {
   const { id } = await getOptionalUser();
   return id ? (
-    <Link href="/dashboard" className="underline">
+    <Link href="/dashboard" className={buttonVariants({ variant: "outline" })}>
       Dashboard
     </Link>
   ) : (
     <>
-      <Link href="/login">Log in</Link>
-      <Link href="/signup" className="underline">
+      <Link
+        href="/login"
+        className="inline-flex h-11 items-center px-3 text-[15px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+      >
+        Log in
+      </Link>
+      <Link href="/signup" className={buttonVariants()}>
         Sign up
       </Link>
     </>
@@ -25,18 +33,17 @@ export async function AccountLink() {
 
 export function SiteNav({ account }: { account: React.ReactNode }) {
   return (
-    <header className="flex items-center gap-6 border-b border-zinc-200 px-6 py-3 text-sm dark:border-zinc-800">
-      <Link href="/" className="font-semibold">
-        Kusina Pickle Club
-      </Link>
-      <nav className="flex flex-1 gap-4">
-        {links.map((l) => (
-          <Link key={l.href} href={l.href}>
-            {l.label}
-          </Link>
-        ))}
-      </nav>
-      <div className="flex gap-3">{account}</div>
+    <header className="no-print sticky top-0 z-30 border-b border-border bg-background">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-6 px-6">
+        <Logo />
+        <nav aria-label="Main" className="hidden flex-1 md:block">
+          <NavLinks items={links} />
+        </nav>
+        <div className="ml-auto hidden items-center gap-2 md:flex">{account}</div>
+        <div className="ml-auto md:hidden">
+          <MobileMenu items={links} footer={account} />
+        </div>
+      </div>
     </header>
   );
 }

@@ -44,7 +44,7 @@ export function BusyGrid({
 
   return (
     <div className="flex flex-col gap-4">
-      <div data-testid="busy-grid" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div data-testid="busy-grid" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
         {slots.map((s, i) => {
           const selected = startIdx !== null && i >= startIdx && i < startIdx + span;
           const free = s.status === "free" && canBook;
@@ -56,16 +56,16 @@ export function BusyGrid({
               disabled={!free}
               aria-pressed={selected}
               onClick={() => setStartIdx(i)}
-              className={`rounded-md border px-2 py-2 text-left text-xs ${
+              className={`min-h-14 rounded-md border px-3 py-2 text-left text-sm transition-colors ${
                 selected
-                  ? "border-green-700 bg-green-100 text-green-900"
+                  ? "border-primary bg-primary text-primary-foreground"
                   : s.status === "free"
-                    ? "border-zinc-300 hover:border-zinc-500 dark:border-zinc-700"
-                    : "border-zinc-200 bg-zinc-100 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900"
+                    ? "border-border hover:border-ink/45"
+                    : "border-border bg-surface text-muted-foreground"
               }`}
             >
-              <span className="block font-medium">{manilaTime(new Date(s.start))}</span>
-              <span className="block truncate">
+              <span className="block font-medium tabular-nums">{manilaTime(new Date(s.start))}</span>
+              <span className="block truncate text-xs opacity-80">
                 {s.status === "free" ? "Open" : s.status === "past" ? "Past" : (s.note ?? "Busy")}
               </span>
             </button>
@@ -74,7 +74,7 @@ export function BusyGrid({
       </div>
 
       {!canBook ? null : picked ? (
-        <form action={action} className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+        <form action={action} className="flex flex-wrap items-end gap-4 rounded-lg border border-border bg-surface p-4">
           <input type="hidden" name="courtId" value={courtId} />
           <input type="hidden" name="start" value={picked.start} />
           <input type="hidden" name="end" value={picked.end} />
@@ -92,7 +92,7 @@ export function BusyGrid({
               ))}
             </select>
           </label>
-          <p className="text-sm">
+          <p className="pb-3 text-[15px] tabular-nums">
             {formatManila(new Date(picked.start), { weekday: "short", hour: "numeric", minute: "2-digit" })} –{" "}
             {manilaTime(new Date(picked.end))} · {formatPeso(hourlyRate * span)}
           </p>
@@ -102,7 +102,7 @@ export function BusyGrid({
           <FormMessage error={state.error} />
         </form>
       ) : (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">Pick an open hour to book.</p>
+        <p className="text-sm text-muted-foreground">Pick an open hour to book.</p>
       )}
     </div>
   );

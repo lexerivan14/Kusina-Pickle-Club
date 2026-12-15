@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored design-kit runtime (plain browser modules), not app code.
+    "public/assets/**",
   ]),
 ]);
 

@@ -1,0 +1,35 @@
+/* Kusina Pickle Club home page: the palette as start.mjs brand printed it from the
+   club's own colours (legacy/css/style.css: white page, court ink, court blue).
+   The faces are the club's own court-signage pair, Barlow and Barlow Semi Condensed,
+   per CLAUDE.md ("port the minimal court look"), in place of the dealt Work Sans. */
+:root {
+  --p-bg: #ffffff; --p-surface: #f1f4f6; --p-ink: #14202b; --p-muted: #56636e;
+  --p-accent: #2b6a9b; --p-accent-ink: #ffffff; --p-action: #2b6a9b; --p-action-ink: #ffffff;
+  --p-inv-bg: #14202b; --p-inv-surface: #212d38; --p-inv-ink: #ffffff; --p-inv-muted: #9da2a8;
+  --p-inv-accent: #ffffff; --p-inv-accent-ink: #14202b; --p-inv-action: #ffffff; --p-inv-action-ink: #14202b;
+  --font-display: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+  --font-text: "Barlow", system-ui, sans-serif;
+  --display-weight: 400;
+  --display-tracking: -0.015em;
+}
+
+/* the brand band (colour-band close): court blue darkened until white reads at 7:1 */
+footer.closing.ground-brand { --bg: #245b86; --surface: #2b6a9b; --action: #ffffff; --action-ink: #245b86; }
+
+/* ball yellow only as a fill behind dark text (legacy rule) */
+::selection { background: #ddf247; color: #14202b; }
+
+/* the short page at the tablet (sections.md, The short page): two screens there, the photograph full width on
+   the first, the two groups and the three visit columns across on the second */
+@media (min-width: 640px) and (max-width: 1023px) {
+  #visit { --h: 2; }
+  #visit .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #visit .grid > :not(.pl-photo) { grid-column: auto; }
+  #visit .grid > .pl-photo { grid-column: 1 / -1; order: -1; }
+  #visit .pl-photo > img { aspect-ratio: auto; height: calc(var(--pl-room) - 1.25 * var(--t-h2) - var(--head-gap));
+    margin-bottom: calc(var(--padt) + var(--padb) + var(--bar) - var(--card-gap)); }
+  #visit .visit__cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* the visit block across under the offer row (sections.md, The short page) */
+#visit .visit { margin-top: var(--s-7); }
