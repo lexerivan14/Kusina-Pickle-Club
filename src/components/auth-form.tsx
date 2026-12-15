@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { Loader2 } from "lucide-react";
 import { signIn, signUp, type AuthState } from "@/actions/auth";
 import { Button, FormMessage, Input, Label } from "@/components/ui";
 
@@ -45,7 +46,8 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next: strin
       </div>
       <FormMessage error={state.error} message={state.message} />
       <Button type="submit" disabled={pending}>
-        {pending ? "Please wait…" : isLogin ? "Log in" : "Sign up"}
+        {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
+        {isLogin ? "Log in" : "Sign up"}
       </Button>
       <p className="text-sm text-muted-foreground">
         {isLogin ? "No account? " : "Already have an account? "}

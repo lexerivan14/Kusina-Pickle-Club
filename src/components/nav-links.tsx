@@ -69,7 +69,7 @@ export function MobileMenu({ items, footer }: { items: NavItem[]; footer?: React
         aria-controls="mobile-menu"
         aria-label={open ? "Close menu" : "Open menu"}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex size-11 items-center justify-center rounded-md border border-ink/20 transition-colors hover:bg-surface"
+        className="inline-flex size-11 items-center justify-center rounded-md border border-border transition-colors hover:bg-surface"
       >
         {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
       </button>

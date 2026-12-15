@@ -23,7 +23,7 @@ export default async function AdminPage() {
           <li key={t.label}>
             <Link
               href={t.href}
-              className="group flex h-full flex-col justify-between gap-6 rounded-lg border border-border p-5 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-ink/30"
+              className="group flex h-full flex-col justify-between gap-6 rounded-lg border border-border bg-card p-5 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-border-strong"
             >
               <p className={mutedClass}>{t.label}</p>
               <span className="flex items-end justify-between">

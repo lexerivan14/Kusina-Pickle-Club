@@ -38,7 +38,7 @@ async function Sessions() {
             <li key={p.id}>
               <Link
                 href={`/open-play/${p.id}`}
-                className="group grid grid-cols-[auto_1fr_auto] items-center gap-5 rounded-lg border border-border p-4 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-ink/30 sm:p-5"
+                className="group grid grid-cols-[auto_1fr_auto] items-center gap-5 rounded-lg border border-border bg-card p-4 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-border-strong sm:p-5"
               >
                 <div className="flex size-16 flex-col items-center justify-center rounded-md bg-surface text-center">
                   <span className="text-[13px] font-medium text-muted-foreground">{dayFmt.format(start)}</span>

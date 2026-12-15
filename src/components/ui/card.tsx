@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 // shadcn/ui card and badge. Flat: a 1px line, no shadow.
 export function Card({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card" className={cn("rounded-lg border border-border bg-background", className)} {...props} />;
+  return <div data-slot="card" className={cn("rounded-lg border border-border bg-card", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
@@ -26,12 +26,13 @@ export function CardFooter({ className, ...props }: React.ComponentProps<"div">)
   return <div data-slot="card-footer" className={cn("flex items-center gap-3 p-5 pt-0", className)} {...props} />;
 }
 
+// Soft tinted pills with a 1px border, one tone per booking status.
 const BADGE_TONES = {
-  neutral: "bg-surface text-foreground",
-  info: "bg-primary/10 text-primary",
-  success: "bg-success/10 text-success",
-  warning: "bg-ball text-ink",
-  danger: "bg-destructive/10 text-destructive",
+  neutral: "border-[#e4e4e7] bg-surface text-[#52525b]",
+  info: "border-primary-tint-line bg-primary-tint text-primary",
+  success: "border-primary-tint-line bg-primary-tint text-success",
+  warning: "border-[#fde68a] bg-warning-tint text-warning",
+  danger: "border-[#fecaca] bg-destructive-tint text-destructive",
 } as const;
 
 export function Badge({
@@ -43,7 +44,7 @@ export function Badge({
     <span
       data-slot="badge"
       className={cn(
-        "inline-flex h-6 items-center rounded-sm px-2 text-[13px] font-medium whitespace-nowrap",
+        "inline-flex h-6 items-center rounded-full border px-2.5 text-[13px] font-medium whitespace-nowrap tabular-nums",
         BADGE_TONES[tone],
         className,
       )}

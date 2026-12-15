@@ -1,30 +1,46 @@
 @import "tailwindcss";
 
 /*
-   Kusina Pickle Club: minimal court style, ported from legacy/css/style.css.
-   White page, deep court ink for text, court blue for actions and focus,
-   ball yellow only as a fill behind dark text. Thin lines, no shadows.
-   Type: Barlow for text, Barlow Semi Condensed for headings (court signage).
+   Kusina Pickle Club: "Court Alabaster & Forest".
+   Alabaster page, white cards, zinc inset panels and hairlines; charcoal ink;
+   court emerald for actions, focus and active states; optic amber only for
+   hover previews and selected ranges. Every number sets in tabular figures.
+   Type: Barlow for text, Barlow Semi Condensed for headings, Newsreader serif
+   for page titles and large type.
 */
 :root {
-  --background: #ffffff;
-  --foreground: #14202b;
-  --surface: #f1f4f6;
-  --muted-foreground: #56636e;
-  --line: #dce2e7;
-  --primary: #2b6a9b;
-  --primary-hover: #225579;
+  --background: #fafafa;
+  --card: #ffffff;
+  --foreground: #18181b;
+  --surface: #f4f4f5;
+  --muted-foreground: #71717a;
+  --line: #e4e4e7;
+  --line-strong: #a1a1aa;
+  --primary: #15803d;
+  --primary-hover: #166534;
   --primary-foreground: #ffffff;
-  --ink: #14202b;
-  --ball: #ddf247;
-  --destructive: #b42318;
-  --success: #1d6b3a;
-  --warning: #8a5a00;
+  --primary-tint: #f0fdf4;
+  --primary-tint-line: #bbf7d0;
+  --ink: #18181b;
+  --ball: #fef9c3;
+  --ball-ink: #854d0e;
+  --destructive: #b91c1c;
+  --destructive-tint: #fef2f2;
+  --success: #15803d;
+  --warning: #b45309;
+  --warning-tint: #fffbeb;
   --radius: 8px;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-card: var(--card);
+  --color-border-strong: var(--line-strong);
+  --color-primary-tint: var(--primary-tint);
+  --color-primary-tint-line: var(--primary-tint-line);
+  --color-ball-ink: var(--ball-ink);
+  --color-destructive-tint: var(--destructive-tint);
+  --color-warning-tint: var(--warning-tint);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-muted: var(--surface);
@@ -86,11 +102,13 @@ body {
   font-family: var(--font-barlow), ui-sans-serif, sans-serif;
   font-size: 16px;
   line-height: 1.55;
+  /* Prices, hours, slot times, capacity counts and totals line up in columns. */
+  font-variant-numeric: tabular-nums;
 }
 
 ::selection {
   background: var(--ball);
-  color: var(--ink);
+  color: var(--ball-ink);
 }
 
 /* In the base layer so a utility such as font-serif can override it. */
@@ -120,6 +138,16 @@ body {
 }
 
 /* Receipts print as a clean one-page document: no site chrome, no controls. */
+/* Status tabs (StatusTabs): hide rows whose status is not the chosen one. */
+[data-filter="pending"] [data-status]:not([data-status="pending"]),
+[data-filter="approved"] [data-status]:not([data-status="approved"]),
+[data-filter="rejected"] [data-status]:not([data-status="rejected"]),
+[data-filter="cancelled"] [data-status]:not([data-status="cancelled"]),
+[data-filter="pending"] [data-section="history"],
+[data-filter]:not([data-filter="all"], [data-filter="pending"]) [data-section="pending"] {
+  display: none;
+}
+
 @media print {
   @page {
     margin: 16mm;

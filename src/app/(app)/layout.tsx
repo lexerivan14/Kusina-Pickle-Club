@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Semi_Condensed, Newsreader } from "next/font/google";
 import "../globals.css";
+import { ToastProvider } from "@/components/toast";
 
 const barlow = Barlow({
   variable: "--font-barlow",
@@ -36,7 +37,9 @@ export const viewport: Viewport = {
 export default function AppRootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${barlow.variable} ${barlowSemi.variable} ${newsreader.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <ToastProvider>{children}</ToastProvider>
+      </body>
     </html>
   );
 }

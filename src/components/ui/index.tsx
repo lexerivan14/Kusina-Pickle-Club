@@ -15,8 +15,15 @@ export const inputClass = cn(fieldClass, "h-11 py-2");
 export const buttonClass = buttonVariants();
 export const ghostButtonClass = buttonVariants({ variant: "outline" });
 export const smallButtonClass = buttonVariants({ variant: "outline", size: "sm" });
-export const cardClass = "rounded-lg border border-border bg-background p-5";
+export const cardClass = "rounded-lg border border-border bg-card p-5";
 export const mutedClass = "text-[15px] text-muted-foreground";
+// Booking counts per status, for StatusTabs.
+export function statusCounts(rows: { status: string }[]) {
+  const counts: Record<string, number> = { all: rows.length };
+  for (const r of rows) counts[r.status] = (counts[r.status] ?? 0) + 1;
+  return counts;
+}
+
 export const linkClass = "font-medium text-primary underline-offset-4 hover:underline";
 
 const STATUS_TONES: Record<BookingStatus, "warning" | "success" | "danger" | "neutral"> = {
@@ -42,7 +49,7 @@ export function PageHeading({
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
       <div className="max-w-2xl">
-        <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">{title}</h1>
+        <h1 className="font-serif text-3xl font-normal tracking-tight sm:text-4xl">{title}</h1>
         {children && <p className="mt-2 text-base text-muted-foreground">{children}</p>}
       </div>
       {actions && <div className="flex gap-3">{actions}</div>}
@@ -76,7 +83,7 @@ export function Field({ label, children, className }: { label: string; children:
 
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed border-ink/20 px-6 py-10 text-center">
+    <div className="rounded-lg border border-dashed border-border-strong/70 bg-card px-6 py-10 text-center">
       <p className="font-display text-lg font-medium">{title}</p>
       {children && <div className="mt-2 text-[15px] text-muted-foreground">{children}</div>}
     </div>

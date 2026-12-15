@@ -3,18 +3,18 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-// shadcn/ui button, themed to the court palette: one filled style (court blue)
-// for the main action, one outline style for the rest. Hover steps the colour,
-// press nudges the button down 1px.
+// shadcn/ui button, themed to Court Alabaster & Forest: one filled style (court
+// emerald) for the main action, one outline style for the rest. Hover steps the
+// colour, press scales the button to 99%, focus shows a 2px emerald ring.
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-[background-color,border-color,color,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary-hover",
-        outline: "border border-ink/20 bg-background text-foreground hover:border-ink/45 hover:bg-surface",
+        outline: "border border-border bg-card text-foreground hover:border-border-strong",
         ghost: "text-foreground hover:bg-surface",
-        destructive: "border border-destructive/40 bg-background text-destructive hover:bg-destructive/5",
+        destructive: "border border-[#fecaca] bg-card text-destructive hover:bg-destructive-tint",
         link: "h-auto px-0 text-primary underline-offset-4 hover:underline",
       },
       size: {

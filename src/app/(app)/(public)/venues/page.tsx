@@ -21,7 +21,7 @@ async function Venues() {
         <li key={v.id}>
           <Link
             href={`/venues/${v.id}`}
-            className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-background transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-ink/30"
+            className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-border-strong"
           >
             <div className="aspect-[4/3] overflow-hidden bg-surface">
               {/* eslint-disable-next-line @next/next/no-img-element -- static stand-in photograph */}

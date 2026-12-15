@@ -1,80 +1,14 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/ui/segmented";
 
 // Interactive parts of the home page. Plain React state, Tailwind for every style.
 
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 0 });
-
-/* ---------- Segmented control: a sliding pill under the chosen option ---------- */
-
-type Option<T extends string | number> = { value: T; label: string };
-
-export function Segmented<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: Option<T>[];
-  value: T;
-  onChange: (v: T) => void;
-}) {
-  const index = Math.max(
-    options.findIndex((o) => o.value === value),
-    0,
-  );
-
-  // Arrow keys move the choice, as in a native radio group.
-  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const next = options[(index + step + options.length) % options.length];
-    onChange(next.value);
-    const group = e.currentTarget;
-    requestAnimationFrame(() => group.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus());
-  }
-
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      onKeyDown={onKeyDown}
-      className="relative grid rounded-full border border-hairline bg-inset p-1"
-      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
-    >
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-1 left-1 rounded-full border border-hairline bg-white shadow-[0_1px_2px_rgb(24_24_27/0.08)] transition-transform duration-200 ease-out"
-        style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${index * 100}%)` }}
-      />
-      {options.map((o) => {
-        const checked = o.value === value;
-        return (
-          <button
-            key={String(o.value)}
-            type="button"
-            role="radio"
-            aria-checked={checked}
-            tabIndex={checked ? 0 : -1}
-            onClick={() => onChange(o.value)}
-            className={cn(
-              "relative z-10 h-9 rounded-full px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150",
-              checked ? "text-charcoal" : "text-ash hover:text-charcoal",
-            )}
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 /* ---------- Court cost: rate × hours, split between players ---------- */
 

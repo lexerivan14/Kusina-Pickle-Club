@@ -8,6 +8,7 @@ import { formatPeso, hourlySlots, manilaDate, manilaWeekday, slotStatus, WEEKDAY
 import { BusyGrid, type GridSlot } from "@/components/busy-grid";
 import { ListSkeleton } from "@/components/skeletons";
 import { LiveRefresh } from "@/components/live-refresh";
+import { Gallery } from "@/components/gallery";
 import { cardClass, mutedClass, PageHeading, linkClass } from "@/components/ui";
 
 const DAY_MS = 86_400_000;
@@ -46,6 +47,7 @@ async function CourtContent({
             start: s.start.toISOString(),
             end: s.end.toISOString(),
             status,
+            kind: status === "busy" ? holder?.kind : undefined,
             note: status === "busy" ? holder?.label : undefined,
           };
         })
@@ -70,14 +72,7 @@ async function CourtContent({
         {gallery.length === 0 ? (
           <p className={mutedClass}>No photos yet.</p>
         ) : (
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {gallery.map((p) => (
-              <li key={p.id}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt={p.alt || court.name} className="aspect-video w-full rounded-lg object-cover" />
-              </li>
-            ))}
-          </ul>
+          <Gallery photos={gallery} name={court.name} />
         )}
       </section>
 
@@ -105,7 +100,7 @@ async function CourtContent({
               key={d}
               href={`/courts/${courtId}?date=${d}`}
               aria-current={d === day ? "date" : undefined}
-              className={`shrink-0 rounded-md border px-3 py-2 tabular-nums transition-colors ${d === day ? "border-ink bg-ink font-medium text-background" : "border-border hover:border-ink/40"}`}
+              className={`shrink-0 rounded-md border px-3 py-2 tabular-nums transition-colors ${d === day ? "border-primary-tint-line bg-primary-tint font-medium text-primary" : "border-border bg-card hover:border-border-strong"}`}
             >
               {new Date(`${d}T00:00:00Z`).toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}
             </Link>
