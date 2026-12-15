@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getOptionalUser } from "@/lib/auth/guards";
 import { getMyEntry, getOpenPlay } from "@/lib/data";
 import { formatManila, formatPeso } from "@/lib/time";
+import { standInPhoto } from "@/lib/photos";
 import { joinOpenPlay, leaveOpenPlay } from "@/actions/open-play";
 import { ActionForm } from "@/components/action-form";
 import { ListSkeleton } from "@/components/skeletons";
@@ -31,10 +32,12 @@ async function Detail({ params }: { params: PageProps<"/open-play/[id]">["params
         {formatManila(new Date(play.start_time))} · {play.courts?.name} · {formatPeso(play.fee)} a slot
       </PageHeading>
 
-      {play.image_url && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={play.image_url} alt={play.title} className="mb-6 aspect-video w-full rounded-lg object-cover" />
-      )}
+      {/* eslint-disable-next-line @next/next/no-img-element -- session cover, court cover or stand-in */}
+      <img
+        src={play.image_url || play.courts?.image_url || standInPhoto(play.court_id, "full")}
+        alt={play.title}
+        className="mb-6 aspect-[21/9] w-full rounded-lg border border-border object-cover"
+      />
       <p className="mb-4 text-sm">
         Spots left: <strong data-testid="spots-left">{left}</strong> of {play.max_players}
       </p>

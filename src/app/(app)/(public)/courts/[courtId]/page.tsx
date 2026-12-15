@@ -9,6 +9,7 @@ import { BusyGrid, type GridSlot } from "@/components/busy-grid";
 import { ListSkeleton } from "@/components/skeletons";
 import { LiveRefresh } from "@/components/live-refresh";
 import { Gallery } from "@/components/gallery";
+import { standInPhoto } from "@/lib/photos";
 import { cardClass, mutedClass, PageHeading, linkClass } from "@/components/ui";
 
 const DAY_MS = 86_400_000;
@@ -59,6 +60,8 @@ async function CourtContent({
       : []),
     ...photos,
   ];
+  // No upload yet: show a stand-in so every court has a picture.
+  if (gallery.length === 0) gallery.push({ id: "stand-in", url: standInPhoto(court.id, "full"), alt: court.name });
   const bookable = court.status === "active";
 
   return (
@@ -69,11 +72,7 @@ async function CourtContent({
       {court.description && <p className={`mb-4 ${mutedClass}`}>{court.description}</p>}
 
       <section aria-label="Photos" className="mb-6">
-        {gallery.length === 0 ? (
-          <p className={mutedClass}>No photos yet.</p>
-        ) : (
-          <Gallery photos={gallery} name={court.name} />
-        )}
+        <Gallery photos={gallery} name={court.name} />
       </section>
 
       <section aria-label="Operating hours" className={`${cardClass} mb-6`}>

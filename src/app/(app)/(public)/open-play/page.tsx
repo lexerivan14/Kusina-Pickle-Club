@@ -5,6 +5,7 @@ import { ArrowRight, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { listOpenPlays } from "@/lib/data";
 import { formatManila, formatPeso } from "@/lib/time";
+import { photoFor } from "@/lib/photos";
 import { Badge, EmptyState, PageHeading } from "@/components/ui";
 import { LiveRefresh } from "@/components/live-refresh";
 import { ListSkeleton } from "@/components/skeletons";
@@ -40,9 +41,17 @@ async function Sessions() {
                 href={`/open-play/${p.id}`}
                 className="group grid grid-cols-[auto_1fr_auto] items-center gap-5 rounded-lg border border-border bg-card p-4 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-border-strong sm:p-5"
               >
-                <div className="flex size-16 flex-col items-center justify-center rounded-md bg-surface text-center">
-                  <span className="text-[13px] font-medium text-muted-foreground">{dayFmt.format(start)}</span>
-                  <span className="font-display text-lg leading-tight font-medium">{dateFmt.format(start)}</span>
+                <div className="relative size-20 overflow-hidden rounded-md bg-surface sm:h-20 sm:w-32">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- session cover, court cover or stand-in */}
+                  <img
+                    src={photoFor(p.court_id, p.image_url, p.courts?.image_url)}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute bottom-1.5 left-1.5 rounded bg-card/90 px-1.5 py-0.5 text-[11px] leading-tight font-medium">
+                    {dayFmt.format(start)} {dateFmt.format(start)}
+                  </span>
                 </div>
                 <div className="min-w-0">
                   <h2 className="font-display text-xl font-medium">{p.title}</h2>
