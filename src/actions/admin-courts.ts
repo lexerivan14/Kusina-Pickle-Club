@@ -101,8 +101,8 @@ export async function saveCourtHours(_prev: ActionState, formData: FormData): Pr
   const rows = parsed.data.map((d) => ({
     court_id: courtId.data.id,
     weekday: d.weekday,
-    open_time: d.openTime,
-    close_time: d.closeTime,
+    open_time: d.isClosed && d.closeTime <= d.openTime ? "06:00" : d.openTime,
+    close_time: d.isClosed && d.closeTime <= d.openTime ? "22:00" : d.closeTime,
     is_closed: d.isClosed,
   }));
   const { error } = await supabase.from("court_hours").upsert(rows, { onConflict: "court_id,weekday" });

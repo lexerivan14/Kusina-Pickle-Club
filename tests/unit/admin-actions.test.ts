@@ -182,6 +182,19 @@ describe("admin actions", () => {
     expect(rows.find((r) => r.weekday === 1)?.is_closed).toBe(false);
   });
 
+  it("saveCourtHours stores a valid range for closed days (DB requires close > open)", async () => {
+    const f = new FormData();
+    f.set("courtId", uuid);
+    for (let d = 0; d < 7; d++) {
+      f.set(`open_${d}`, d === 0 ? "00:00" : "06:00");
+      f.set(`close_${d}`, d === 0 ? "00:00" : "22:00");
+      if (d === 0) f.set("closed_0", "on");
+    }
+    await saveCourtHours({}, f);
+    const sunday = (upsert.mock.calls[0][0] as { weekday: number; open_time: string; close_time: string }[])[0];
+    expect(sunday.close_time > sunday.open_time).toBe(true);
+  });
+
   it("deleteCourt calls delete_court and maps court_in_use", async () => {
     rpc.mockResolvedValue({ data: null, error: { message: "court_in_use" } });
     const r = await deleteCourt({}, form({ id: uuid }));
