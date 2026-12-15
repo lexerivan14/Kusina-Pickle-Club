@@ -21,6 +21,10 @@ Pickleball court rentals and Open Play sessions. Next.js (App Router, TypeScript
 - `supabase/migrations/` SQL, `supabase/seed.sql` local demo data, `supabase/tests/` pgTAP
 - `legacy/` old PHP app, reference only; delete in Phase 5
 
+## Frontend stack
+- Tailwind CSS 4 + shadcn/ui (components copied into `src/components/ui/`) + lucide-react icons. Install at the start of Phase 3.
+- Port the "minimal court" look from `legacy/css/style.css` into Tailwind theme variables.
+
 ## Next.js 16 notes
 - Read `node_modules/next/dist/docs/` before using an API; see `AGENTS.md`.
 - `cacheComponents` is on: anything reading cookies or the session renders behind `<Suspense>`.
