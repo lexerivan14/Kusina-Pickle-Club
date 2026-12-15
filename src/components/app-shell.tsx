@@ -15,10 +15,12 @@ const playerLinks = [
 export function AppShell({
   email,
   role,
+  wide = false,
   children,
 }: {
   email: string;
   role: Role;
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -42,7 +44,7 @@ export function AppShell({
           </button>
         </form>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">{children}</main>
+      <main className={`mx-auto w-full flex-1 px-6 py-10 ${wide ? "max-w-5xl" : "max-w-3xl"}`}>{children}</main>
     </div>
   );
 }

@@ -310,6 +310,29 @@ describe("set_court_photo_order (order and cover)", () => {
   });
 });
 
+describe("court photo triggers", () => {
+  const add = async (court: string, n: string) =>
+    (await db.query<{ id: string }>("insert into public.court_photos (court_id, url) values ($1, $2) returning id", [court, n])).rows[0].id;
+  const cover = async (court: string) =>
+    (await one<{ image_url: string | null }>("select image_url from public.courts where id = $1", [court])).image_url;
+
+  it("appends new photos and the first one becomes the cover", async () => {
+    const a = await add(COURT4, "first.jpg");
+    const b = await add(COURT4, "second.jpg");
+    const rows = await db.query<{ id: string; sort_order: number }>(
+      "select id, sort_order from public.court_photos where court_id = $1 order by sort_order", [COURT4]);
+    expect(rows.rows.map((r) => r.id)).toEqual([a, b]);
+    expect(await cover(COURT4)).toBe("first.jpg");
+  });
+
+  it("deleting the cover promotes the next photo, and the last delete clears it", async () => {
+    await db.query("delete from public.court_photos where court_id = $1 and url = 'first.jpg'", [COURT4]);
+    expect(await cover(COURT4)).toBe("second.jpg");
+    await db.query("delete from public.court_photos where court_id = $1", [COURT4]);
+    expect(await cover(COURT4)).toBeNull();
+  });
+});
+
 describe("player and anonymous access to admin data", () => {
   const writes: [string, string][] = [
     ["insert venues", "insert into public.venues (name) values ('Hack') returning id"],

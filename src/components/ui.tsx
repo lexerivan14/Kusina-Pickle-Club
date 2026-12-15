@@ -43,3 +43,12 @@ export function FormMessage({ error, message }: { error?: string; message?: stri
   }
   return message ? <p role="status" className="text-sm text-green-700">{message}</p> : null;
 }
+
+export function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <label className={`flex flex-col gap-1 text-sm ${className ?? ""}`}>
+      {label}
+      {children}
+    </label>
+  );
+}

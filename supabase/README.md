@@ -10,7 +10,7 @@ Run `supabase --help` to see what the CLI can do, or read the [local development
 
 1. Open the project, then **SQL Editor > New query**.
 2. Paste all of `migrations/0001_initial_schema.sql` and **Run**. Run it once only; it is not re-runnable.
-3. Paste `migrations/0002_player_features.sql` and **Run**, then `migrations/0003_storage.sql` and **Run** (creates the `avatars` and `court-photos` Storage buckets and their policies). Each runs once only.
+3. Paste `migrations/0002_player_features.sql` and **Run**, then `migrations/0003_storage.sql` and **Run** (creates the `avatars` and `court-photos` Storage buckets and their policies), then `migrations/0004_admin_features.sql` and **Run** (admin notes, Open Play cover image, admin RPCs and court photo triggers). Each runs once only.
 4. Paste the **section 2** part of `seed.sql` (courts and Open Play) and **Run**. Skip section 1: it creates users with a known demo password and is for local dev only.
 5. Create your real admin: **Authentication > Users > Add user** (tick *Auto Confirm User*), or sign up at `/signup`.
 6. Promote that user in the SQL Editor (the editor runs without a JWT user, so the role guard allows it):
