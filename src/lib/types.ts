@@ -28,7 +28,7 @@ export type OpenPlay = {
   fee: number | string;
   status: "open" | "closed" | "cancelled";
   image_url?: string | null;
-  courts: { name: string } | null;
+  courts: { name: string; image_url?: string | null } | null;
 };
 
 export type RosterRow = { display_name: string; slots_reserved: number };

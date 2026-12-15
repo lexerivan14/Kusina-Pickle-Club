@@ -59,7 +59,7 @@ export async function listOpenPlays(db: Db, nowIso: string) {
   const [plays, taken] = await Promise.all([
     db
       .from("open_plays")
-      .select("*, courts(name)")
+      .select("*, courts(name, image_url)")
       .neq("status", "cancelled")
       .gt("end_time", nowIso)
       .order("start_time"),
@@ -73,7 +73,7 @@ export async function listOpenPlays(db: Db, nowIso: string) {
 
 export async function getOpenPlay(db: Db, id: string) {
   const [play, roster] = await Promise.all([
-    db.from("open_plays").select("*, courts(name)").eq("id", id).maybeSingle(),
+    db.from("open_plays").select("*, courts(name, image_url)").eq("id", id).maybeSingle(),
     db.rpc("open_play_roster", { p_open_play_id: id }),
   ]);
   if (!play.data) return null;

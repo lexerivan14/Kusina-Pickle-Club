@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getVenue, listCourts } from "@/lib/data";
 import { formatPeso } from "@/lib/time";
+import { photoFor } from "@/lib/photos";
 import { Badge, EmptyState, PageHeading } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeletons";
 
@@ -35,24 +36,37 @@ async function Courts({ params }: { params: PageProps<"/venues/[venueId]">["para
               <li key={c.id}>
                 <Link
                   href={`/courts/${c.id}`}
-                  className="group flex h-full items-center justify-between gap-4 rounded-lg border border-border bg-card p-5 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-border-strong"
+                  className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-border-strong"
                 >
-                  <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-2">
-                      <h2 className="font-display text-2xl font-medium">{c.name}</h2>
-                      {down && <Badge tone="warning">Maintenance</Badge>}
-                    </div>
-                    <p className="text-[15px] text-muted-foreground">{c.surface_type}</p>
-                  </div>
-                  <div className="flex items-center gap-3 text-right">
-                    <p>
-                      <span className="font-display text-2xl font-medium tabular-nums">{formatPeso(c.hourly_rate)}</span>
-                      <span className="block text-[13px] text-muted-foreground">an hour</span>
-                    </p>
-                    <ArrowRight
-                      className="size-5 text-primary transition-transform group-hover:translate-x-0.5"
-                      aria-hidden="true"
+                  <div className="relative aspect-[16/9] overflow-hidden bg-surface">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- uploaded cover or stand-in */}
+                    <img
+                      src={photoFor(c.id, c.image_url)}
+                      alt=""
+                      loading="lazy"
+                      className={`size-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${down ? "grayscale" : ""}`}
                     />
+                    {down && (
+                      <span className="absolute top-3 left-3">
+                        <Badge tone="danger">Maintenance</Badge>
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-1 items-center justify-between gap-4 p-5">
+                    <div className="flex flex-col gap-1.5">
+                      <h2 className="font-display text-2xl font-medium">{c.name}</h2>
+                      <p className="text-[15px] text-muted-foreground">{c.surface_type}</p>
+                    </div>
+                    <div className="flex items-center gap-3 text-right">
+                      <p>
+                        <span className="font-display text-2xl font-medium tabular-nums">{formatPeso(c.hourly_rate)}</span>
+                        <span className="block text-[13px] text-muted-foreground">an hour</span>
+                      </p>
+                      <ArrowRight
+                        className="size-5 text-primary transition-transform group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </div>
                   </div>
                 </Link>
               </li>
