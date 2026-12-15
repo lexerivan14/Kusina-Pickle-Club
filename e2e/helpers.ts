@@ -61,3 +61,21 @@ export async function bookCourt(page: Page) {
   await page.getByRole("button", { name: "Confirm booking" }).click();
   await expect(page).toHaveURL(/\/bookings/);
 }
+
+export const ADMIN_EMAIL = "admin@kusinapickle.test";
+export const DEMO_PASSWORD = "DemoPass123!";
+
+/** Signs in as the seeded demo admin (local Supabase seed) and lands on /admin. */
+export async function loginAsAdmin(page: Page) {
+  await login(page, ADMIN_EMAIL, DEMO_PASSWORD);
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "Admin overview" })).toBeVisible();
+}
+
+/** 1x1 transparent PNG for upload tests. */
+export const TINY_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+export const png = (name: string) => ({ name, mimeType: "image/png", buffer: TINY_PNG });

@@ -77,6 +77,7 @@ export async function createDb(opts: { seed?: boolean } = {}) {
   await db.exec(readSql("supabase/migrations/0001_initial_schema.sql"));
   await db.exec(readSql("supabase/migrations/0002_player_features.sql"));
   await db.exec(readSql("supabase/migrations/0003_storage.sql"));
+  await db.exec(readSql("supabase/migrations/0004_admin_features.sql"));
   if (opts.seed) {
     await db.exec(readSql("supabase/seed.sql"));
   }
